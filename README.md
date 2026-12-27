@@ -6,7 +6,7 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 4 aprobados, Lab 5 en la última prueba. La parte de Python, MQTT, MCP e IA todavía no está escrita.
+> **Estado: en construcción.** Labs 1 al 5 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 
@@ -18,7 +18,7 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 2 | Movimiento (PIR) | [02_movimiento](labs/02_movimiento/02_movimiento.ino) | Aprobado |
 | 3 | Botón y semáforo RGB | [03_semaforo](labs/03_semaforo/03_semaforo.ino) | Aprobado |
 | 4 | Luz (HW-486) | [04_luz](labs/04_luz/04_luz.ino) | Aprobado |
-| 5 | Sonido (HW-485) | [05_sonido](labs/05_sonido/05_sonido.ino) | Falta la prueba de voz |
+| 5 | Sonido (HW-485) | [05_sonido](labs/05_sonido/05_sonido.ino) | Aprobado |
 | 6 a 24 | Agua, distancia, pantallas, cerradura, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
 
 Cada lab incluye todo lo anterior: el 5 ya lee los cinco. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
@@ -70,7 +70,7 @@ Los cortes de luz y sonido salen de lo medido con **estos** módulos y en **este
 | Sensor | Medido | Corte |
 | :--- | :--- | :--- |
 | Luz (A1) | 138 linterna, 640 cuarto, 979 tapado | < 300 `fuerte`, > 800 `oscuro` |
-| Sonido (A2) | 20 a 30 calma, 297 a 897 golpes | > 200 genera evento |
+| Sonido (A2) | 18 a 44 calma y voz normal, 230 a 897 golpes | > 200 genera evento |
 
 ## Seguridad
 

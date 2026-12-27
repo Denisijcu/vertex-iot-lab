@@ -1,6 +1,6 @@
 # IoT Guardian: lab plan
 
-The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB) and 4 (light) have passed. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
+The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light) and 5 (sound) have passed. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
 
 ## How each lab runs
 
@@ -93,7 +93,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 | 2. Motion (done) | PIR | Digital inputs | It reports movement and returns to zero when still |
 | 3. Traffic light (done) | Button, RGB | Outputs and debouncing | Each press changes one color only |
 | 4. Light (done) | Photoresistor | Analog inputs | The value changes when covered |
-| 5. Sound | Microphone | Thresholds and calibration | A clap triggers it; talking does not |
+| 5. Sound (done) | Microphone | Thresholds and calibration | A clap triggers it; talking does not |
 | 6. Water | Water sensor | Powering a sensor only to read it | It tells dry from wet |
 | 7. Distance | HC-SR04 | Measuring time | Within 1 cm of a ruler at 20 cm |
 

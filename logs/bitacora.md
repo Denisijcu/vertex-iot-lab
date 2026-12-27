@@ -17,7 +17,7 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 2 | Movimiento (PIR) | Aprobado, 26-dic-2026 |
 | 3 | Botón y semáforo RGB | Aprobado, 26-dic-2026 |
 | 4 | Luz (HW-486) | Aprobado, 26-dic-2026 |
-| 5 | Sonido (HW-485) | Las palmadas disparan. Falta confirmar que la voz normal no |
+| 5 | Sonido (HW-485) | Aprobado, 27-dic-2026 |
 | 6 | Agua | Siguiente |
 
 ---
@@ -113,11 +113,21 @@ Primero se midió y después se pusieron los cortes:
 - Los sketches de los labs 1 al 4 se reconstruyeron a partir de los códigos usados cada momento. Compilan y corren en [simulado].
 - El PDF y EPUB del libro y el render del video van al cierre. Quedan armados el índice (`libro/PLAN.md`) y el guion (`video/GUION.md`).
 
+## [2026-12-27 10:10 EST] — Cierre del Lab 5
+
+- Prueba de voz de Denis: habló un rato y `ruido` se quedó entre **18 y 24**. Ningún evento de sonido [serial].
+- Dos palmadas después: **321 y 230**. Las dos generaron evento [serial].
+- **El corte se queda en 200.** La noche anterior se propuso subirlo a 250. Fue mala idea: habría perdido la palmada de 230.
+- El evento de luz ya se vio en la placa: `oscuro` y vuelta a `normal` [serial]. Falta ver `fuerte`.
+- Antes de reiniciar la placa, la calma marcaba 40 a 44; después, 18 a 25 [serial]. Causa sin identificar. No afecta con el corte en 200.
+- **Lab 5 aprobado.**
+
+---
+
 ## Deudas
 
-- [ ] Lab 5: prueba de voz y decidir el corte (200 o 250).
 - [ ] NodeMCU: probar con un cable de datos y con la placa HiLetgo.
-- [ ] Ver en la placa el evento de luz `oscuro` / `normal` / `fuerte`.
+- [ ] Ver en la placa el evento de luz `fuerte` (`oscuro` y `normal` ya se vieron).
 - [ ] Identificar los dos módulos HW que salieron boca abajo y la caja azul.
 - [ ] Gráficos de conexión en inglés.
 

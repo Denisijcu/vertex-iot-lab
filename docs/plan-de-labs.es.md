@@ -2,7 +2,7 @@
 
 26 dic 2026 · Denis Sánchez Leyva · Vertex Coders LLC
 
-Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB) y 4 (luz) están aprobados. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
+Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz) y 5 (sonido) están aprobados. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
 
 ## Cómo se trabaja cada lab
 
@@ -95,7 +95,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 | 2. Movimiento (hecho) | PIR | Entradas digitales | Avisa al pasar y vuelve a cero al quedarse quieto |
 | 3. Semáforo (hecho) | Botón, RGB | Salidas y antirrebote | Cada toque cambia un solo color |
 | 4. Luz (hecho) | Fotorresistencia | Entradas analógicas | El valor cambia al taparla |
-| 5. Sonido | Micrófono | Umbrales y calibración | Una palmada dispara; la conversación no |
+| 5. Sonido (hecho) | Micrófono | Umbrales y calibración | Una palmada dispara; la conversación no |
 | 6. Agua | Sensor de agua | Encender un sensor solo al leer | Distingue seco de mojado |
 | 7. Distancia | HC-SR04 | Medir tiempo | Acierta a 1 cm contra una regla, a 20 cm |
 

@@ -6,7 +6,7 @@
 
 The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**. In later levels, Python stores and publishes that data, a local model queries it through **MCP**, and a guardrail (**El Portero**) approves or blocks every action on the physical world.
 
-> **Status: work in progress.** Labs 1 to 4 have passed; Lab 5 is on its last test. The Python, MQTT, MCP and AI parts are not written yet.
+> **Status: work in progress.** Labs 1 to 5 have passed. The Python, MQTT, MCP and AI parts are not written yet.
 
 ![Lab 3 circuit](docs/img/lab03_boton_y_rgb.png)
 
@@ -18,7 +18,7 @@ The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**.
 | 2 | Motion (PIR) | [02_movimiento](labs/02_movimiento/02_movimiento.ino) | Passed |
 | 3 | Button and RGB traffic light | [03_semaforo](labs/03_semaforo/03_semaforo.ino) | Passed |
 | 4 | Light (HW-486) | [04_luz](labs/04_luz/04_luz.ino) | Passed |
-| 5 | Sound (HW-485) | [05_sonido](labs/05_sonido/05_sonido.ino) | Voice test pending |
+| 5 | Sound (HW-485) | [05_sonido](labs/05_sonido/05_sonido.ino) | Passed |
 | 6 to 24 | Water, distance, displays, lock, RFID, Python, MQTT, MCP, AI and WiFi | — | [In the plan](docs/lab-plan.en.md) |
 
 Each lab includes everything before it: Lab 5 already reads all five. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) is always the latest version.
@@ -77,7 +77,7 @@ The light and sound thresholds come from **these** modules in **this** room. Mea
 | Sensor | Measured | Threshold |
 | :--- | :--- | :--- |
 | Light (A1) | 138 flashlight, 640 room, 979 covered | < 300 `fuerte`, > 800 `oscuro` |
-| Sound (A2) | 20 to 30 quiet, 297 to 897 loud | > 200 raises an event |
+| Sound (A2) | 18 to 44 quiet and normal voice, 230 to 897 loud | > 200 raises an event |
 
 ## Safety
 
