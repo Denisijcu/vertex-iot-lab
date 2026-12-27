@@ -11,6 +11,8 @@
 #define SONIDO_AO A2
 #define AGUA A0
 #define AGUA_VCC 27
+#define TRIG 24
+#define ECHO 25
 
 DHT dht(DHTPIN, DHTTYPE);
 
@@ -21,6 +23,9 @@ const unsigned long PAUSA_SONIDO = 1000;
 const int UMBRAL_SONIDO = 200;
 const int AGUA_ALTA = 100;
 const int AGUA_BAJA = 70;
+const unsigned long CADA_DISTANCIA = 500;
+const unsigned long ESPERA_ECO = 25000;
+const float SIN_ECO = 999;
 const char* NOMBRES[] = {"verde", "amarillo", "rojo"};
 const char* NIVELES[] = {"oscuro", "normal", "fuerte"};
 
@@ -39,6 +44,12 @@ int veces = 0;
 
 bool hayAgua = false;
 int vecesAgua = 0;
+
+unsigned long ultimaDistancia = 0;
+float tempAire = 25;
+bool dhtFalla = false;
+float distancias[3] = {SIN_ECO, SIN_ECO, SIN_ECO};
+int turno = 0;
 
 int sonMin = 1023;
 int sonMax = 0;
@@ -82,9 +93,29 @@ int leerAgua() {
   return suma / 5;
 }
 
+// Manda un pitido que no se oye y mide cuanto tarda el eco en volver.
+// El sonido viaja mas rapido con calor, por eso usa la temperatura del DHT11.
+float leerDistancia() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(4);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long eco = pulseIn(ECHO, HIGH, ESPERA_ECO);
+  if (eco == 0) return SIN_ECO;
+  float cmPorMicro = 0.03313 + 0.0000606 * tempAire;
+  return eco * cmPorMicro / 2;
+}
+
+// La del medio de las tres ultimas, para que una lectura loca no cuente
+float distanciaMedia() {
+  float a = distancias[0], b = distancias[1], c = distancias[2];
+  return max(min(a, b), min(max(a, b), c));
+}
+
 // Cada corte tiene un margen, para que el nivel no brinque cuando la luz esta en el borde
 int clasificarLuz(int valor, int actual) {
-  int corteOscuro = (actual == 0) ? 740 : 820;
+  int corteOscuro = (actual == 0) ? 880 : 920;
   int corteFuerte = (actual == 2) ? 340 : 300;
   if (valor > corteOscuro) return 0;
   if (valor < corteFuerte) return 2;
@@ -117,6 +148,9 @@ void setup() {
   pinMode(LED_B, OUTPUT);
   pinMode(AGUA_VCC, OUTPUT);
   digitalWrite(AGUA_VCC, LOW);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  digitalWrite(TRIG, LOW);
   dht.begin();
 
   color(255, 0, 0); delay(700);
@@ -191,6 +225,12 @@ void loop() {
     }
   }
 
+  if (millis() - ultimaDistancia >= CADA_DISTANCIA) {
+    ultimaDistancia = millis();
+    distancias[turno] = leerDistancia();
+    turno = (turno + 1) % 3;
+  }
+
   if (millis() - ultimaLectura >= INTERVALO) {
     ultimaLectura = millis();
     float h = dht.readHumidity();
@@ -198,27 +238,36 @@ void loop() {
     int agua = leerAgua();
     revisarAgua(agua);
 
-    if (isnan(h) || isnan(t)) {
-      Serial.println("{\"error\":\"dht11\"}");
+    // Si el DHT11 falla, avisa una vez y los demas sensores siguen saliendo
+    bool falla = isnan(h) || isnan(t);
+    if (falla && !dhtFalla) Serial.println("{\"error\":\"dht11\"}");
+    dhtFalla = falla;
+    if (!falla) tempAire = t;
+    float dist = distanciaMedia();
+
+    Serial.print("{\"temp_c\":");
+    if (falla) Serial.print("null"); else Serial.print(t, 1);
+    Serial.print(",\"hum\":");
+    if (falla) Serial.print("null"); else Serial.print(h, 1);
+    Serial.print(",\"mov\":");
+    Serial.print(mov);
+    Serial.print(",\"luz\":\"");
+    Serial.print(NIVELES[nivelLuz]);
+    Serial.print("\",\"luz_n\":");
+    Serial.print(luz);
+    Serial.print(",\"ruido\":");
+    Serial.print(ruidoMax);
+    Serial.print(",\"agua\":");
+    Serial.print(agua);
+    Serial.print(",\"dist_cm\":");
+    if (dist >= SIN_ECO) {
+      Serial.print("null");
     } else {
-      Serial.print("{\"temp_c\":");
-      Serial.print(t, 1);
-      Serial.print(",\"hum\":");
-      Serial.print(h, 1);
-      Serial.print(",\"mov\":");
-      Serial.print(mov);
-      Serial.print(",\"luz\":\"");
-      Serial.print(NIVELES[nivelLuz]);
-      Serial.print("\",\"luz_n\":");
-      Serial.print(luz);
-      Serial.print(",\"ruido\":");
-      Serial.print(ruidoMax);
-      Serial.print(",\"agua\":");
-      Serial.print(agua);
-      Serial.print(",\"estado\":\"");
-      Serial.print(NOMBRES[estado]);
-      Serial.println("\"}");
+      Serial.print(dist, 1);
     }
+    Serial.print(",\"estado\":\"");
+    Serial.print(NOMBRES[estado]);
+    Serial.println("\"}");
     ruidoMax = 0;
   }
 }

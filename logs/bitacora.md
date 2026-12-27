@@ -19,7 +19,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 4 | Luz (HW-486) | Aprobado, 26-dic-2026 |
 | 5 | Sonido (HW-485) | Aprobado, 27-dic-2026 |
 | 6 | Agua | Aprobado, 27-dic-2026 |
-| 7 | Distancia | Siguiente |
+| 7 | Distancia (HC-SR04) | Aprobado, 27-dic-2026 |
+| 8 | Pantalla | Siguiente |
 
 ---
 
@@ -148,10 +149,24 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 
 ---
 
+## [2026-12-27 10:57–11:19 EST] — Lab 7: distancia (HC-SR04)
+
+- Cables: azul (Vcc) al riel de 5V, negro (Gnd) al riel GND, morado (Trig) al pin 24, blanco (Echo) al pin 25.
+- Se mide el tiempo del eco cada 500 ms y se publica la mediana de las tres últimas lecturas. La velocidad del sonido se corrige con la temperatura del DHT11.
+- **Error 1:** el DHT11 dejó de responder y solo salía `{"error":"dht11"}` [serial]. Tras revisar los cables volvió a leer, 26.6 °C [serial]. Todo apunta a un cable flojo.
+- **Error 2, de diseño:** cuando el DHT11 fallaba, el código no imprimía a los demás sensores. Ahora avisa una vez, pone `null` en temperatura y humedad, y el resto sigue saliendo. El caso con el DHT11 caído está [simulado].
+- Un objeto alejado y acercado poco a poco se siguió de 2.7 a 62.6 cm y de vuelta a 3.0 [serial]. Pegado al sensor sale `null`.
+- **Prueba de aprobado:** Denis usó el lado largo de una hoja de carta (27.9 cm) en lugar de la regla a 20 cm. Diez lecturas: entre **26.9 y 29.0**, promedio **28.0** [serial]. El promedio se desvía 1 mm; las lecturas sueltas, hasta 1.1 cm.
+- **Luz, segundo ajuste:** el cuarto llegó a 842 y el corte de 820 lo daba por `oscuro` [serial]. Tapado marca de 975 a 996 [serial]. Ahora `oscuro` entra por encima de 920 y sale en 880 o menos. [simulado]; falta verlo en la placa, y falta medir el cuarto de noche con la luz apagada.
+- **Lab 7 aprobado. Nivel 1 completo.**
+
+---
+
 ## Deudas
 
+- [ ] Lab 7: ver en la placa el corte nuevo de luz y medir `luz_n` de noche con la luz apagada.
 - [ ] Lab 6: ver en la placa `inundacion` con valor 0 y el botón devolviendo el semáforo a verde.
-- [ ] Revisar los cables del DHT11 (errores sueltos al mover la mesa).
+- [ ] DHT11: cambiar los cables si vuelve a fallar (ya se soltaron una vez).
 - [ ] NodeMCU: probar con un cable de datos y con la placa HiLetgo.
 - [ ] Ver en la placa el evento de luz `fuerte` (`oscuro` y `normal` ya se vieron).
 - [ ] Identificar los dos módulos HW que salieron boca abajo y la caja azul.
