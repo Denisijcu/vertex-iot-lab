@@ -1,0 +1,39 @@
+# Manuscrito del libro (no viaja con el repo)
+libro/
+
+# Videos: se publican en YouTube, no en el repositorio
+*.mp4
+video/media/
+
+# Entornos virtuales y Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+
+# Variables de entorno y secretos (WiFi, MQTT)
+.env
+.env.*
+!.env.example
+secretos.h
+secrets.h
+*.pem
+*.key
+
+# Datos locales
+data/*.db
+data/*.sqlite
+data/*.jsonl
+
+# Arduino
+build/
+*.hex
+*.elf
+
+# IDEs y sistema operativo
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+*.log

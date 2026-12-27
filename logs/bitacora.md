@@ -1,0 +1,133 @@
+# Bitácora — Vertex-IoT-Lab
+
+Proyecto de Denis Sánchez Leyva — Vertex Coders LLC
+Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-labs.es.md)
+
+**Qué es:** 24 labs que van del primer sensor a un guardián físico con IA. Los sensores van a un Mega 2560, este habla JSON por USB y, en los niveles siguientes, un modelo local consulta esos datos por MCP y el Portero aprueba o bloquea cada acción.
+
+> Regla de esta bitácora: cada cifra dice de dónde sale. **[serial]** = leída en el Serial Monitor, en las capturas de Denis. **[PC]** = comprobada en Windows, en el HP-Omen. **[foto]** = vista en una foto del montaje. **[simulado]** = lógica probada en una simulación, no en la placa. Lo que no está medido, se dice.
+
+---
+
+## Estado
+
+| Lab | Tema | Estado |
+| :--- | :--- | :--- |
+| 1 | Temperatura y humedad (DHT11) | Aprobado, 26-dic-2026 |
+| 2 | Movimiento (PIR) | Aprobado, 26-dic-2026 |
+| 3 | Botón y semáforo RGB | Aprobado, 26-dic-2026 |
+| 4 | Luz (HW-486) | Aprobado, 26-dic-2026 |
+| 5 | Sonido (HW-485) | Las palmadas disparan. Falta confirmar que la voz normal no |
+| 6 | Agua | Siguiente |
+
+---
+
+## [2026-12-26 14:53–16:36 EST] — Arranque y Lab 1
+
+### El NodeMCU no aparece
+- Primera placa elegida: NodeMCU ESP8266, por el WiFi.
+- Windows nunca la registró: ni como puerto COM, ni como dispositivo desconocido, ni en el histórico [PC].
+- Los drivers no eran la causa: `ch341ser.inf` y `slabvcp.inf` (CP210x) ya estaban instalados [PC].
+- Con un segundo cable, el LED azul parpadeó al conectar. Eso prueba corriente, no datos.
+- **Sin resolver.** Sospechoso principal: cable micro-USB solo de carga. Hay una segunda placa WiFi (HiLetgo) para comparar. Se deja para el Lab 24.
+
+### Cambio al Mega 2560
+- 15:42:18: Windows detecta el Elegoo Mega (`VID_2341&PID_0042`) e instala el driver en **COM3**. Se desconecta a los 7 segundos (15:42:26) [PC].
+- 15:44:48: vuelve a conectar. COM3 estable en seis lecturas durante 15 segundos [PC].
+- Arduino IDE 2.3.11, core AVR 1.8.8, `DHT sensor library` 1.4.7 y `Adafruit Unified Sensor` 1.2.0 [PC].
+- Primer programa: parpadeo a 100 ms, para distinguirlo del Blink de fábrica. 1,534 bytes [serial/IDE].
+
+### Lab 1: DHT11
+- La placa solo trae impresa la **S**. Izquierda = señal, centro = 5V, derecha = GND, con la cajita azul de frente.
+- Lectura en reposo: **24.2 °C y 60%** [serial].
+- Con el aliento: la humedad sube **de 60 a 67%** y la temperatura llega a 24.6 °C [serial].
+- **Aprobado.**
+
+---
+
+## [2026-12-26 16:45–17:42 EST] — Plan de labs y Lab 2
+
+- Foto del inventario completo. Se arma el plan: 24 labs, seis niveles, y un pin fijo por pieza desde su primer lab.
+- **Apartados por seguridad:** HW-505 y los dos HW-499, que parecen llevar una cápsula de mercurio.
+- Sin identificar: una caja azul con cables rojo, amarillo y blanco. No se conecta.
+
+### Lab 2: PIR
+- Los pines no traen letras visibles por detrás. Se dedujeron por el diodo de protección, pegado a VCC.
+- **Error 1:** una ráfaga de nueve cambios entre 0 y 1 en menos de 2 segundos [serial]. Un PIR no cambia tan rápido. Era falso contacto: cables flojos. Se cambiaron los cables, no el código.
+- Después del cambio: un solo 1, unos segundos y un solo 0 [serial].
+- Con Denis delante, `mov` se mantuvo en 1 durante **7 lecturas seguidas**, unos 14 segundos [serial]. El sensor distingue a quien pasa de quien se queda.
+- **Error 2:** al mover la placa se salió el cable de GND [foto]. Se vio antes de dar corriente.
+- **Mejora de Denis:** llevar un solo 5V y un solo GND del Mega a los rieles de la protoboard, y alimentar todo desde ahí. Queda como regla.
+- **Aprobado.** DHT11 y PIR funcionan juntos.
+
+---
+
+## [2026-12-26 20:09–20:42 EST] — Lab 3: botón y semáforo RGB
+
+- Botón HW-483 en el pin 4 con `INPUT_PULLUP`. LED HW-478 en 5, 6 y 7, con una resistencia en serie por color.
+- Antirrebote de 50 ms. Autoprueba al arrancar: rojo, verde, azul.
+- Un toque produce un solo evento y un solo cambio de color, de verde a amarillo [serial y foto].
+- **Aprobado.**
+
+---
+
+## [2026-12-26 20:49–20:57 EST] — Lab 4: luz (HW-486)
+
+Primero se midió y después se pusieron los cortes:
+
+| Condición | Valor en A1 [serial] |
+| :--- | :--- |
+| Luz del cuarto | 638 a 646 |
+| Sensor tapado | unos 979 |
+| Linterna del teléfono | unos 138 |
+
+- **El sensor va al revés de lo intuitivo: número alto = oscuro.**
+- Cortes: más de 800, `oscuro`; menos de 300, `fuerte`; el resto, `normal`. Hacen falta tres lecturas seguidas, cada 200 ms, para cambiar de nivel.
+- Idea para el Lab 23: cuarto oscuro, luz fuerte de golpe y movimiento a la vez = alguien entrando con una linterna.
+- **Aprobado.** El evento de cambio de nivel está [simulado]; falta verlo en la placa.
+
+---
+
+## [2026-12-26 21:00–21:08 EST] — Lab 5: sonido (HW-485)
+
+- AO al pin A2 y DO al pin 28.
+- **DO no sirvió:** 0 pulsos en todas las lecturas con el ajuste de fábrica [serial]. Se descartó y no se tocó el potenciómetro.
+- AO sí: se mide la diferencia entre el máximo y el mínimo en ventanas de 50 ms.
+
+| Condición | Diferencia en A2 [serial] |
+| :--- | :--- |
+| Calma | 20 a 30 |
+| Golpes de sonido, primera prueba | 431 y 450 |
+| Golpes de sonido, con aviso | 554, 897, 297 y 689 |
+
+- Corte en 200. Los cuatro golpes generaron evento y no hubo ninguno en calma [serial].
+- Una lectura de **183** sin explicar, sin evento. Por eso se propone subir el corte a 250.
+- **Pendiente para aprobar:** hablar normal 10 segundos a medio metro y ver que no se dispare.
+
+---
+
+## [2026-12-26 21:12 EST] — Protocolo aplicado
+
+- Carpeta `E:\vertex-iot-lab` con bitácora, README en español e inglés, un sketch por lab, firmware actual, gráficos y plan.
+- El firmware del repositorio es el mismo que corría en el Mega: se comparó por SHA-256 con el archivo de Denis [PC]. Solo se le añadió el salto de línea final.
+- Los sketches de los labs 1 al 4 se reconstruyeron a partir de los códigos usados cada momento. Compilan y corren en [simulado].
+- El PDF y EPUB del libro y el render del video van al cierre. Quedan armados el índice (`libro/PLAN.md`) y el guion (`video/GUION.md`).
+
+## Deudas
+
+- [ ] Lab 5: prueba de voz y decidir el corte (200 o 250).
+- [ ] NodeMCU: probar con un cable de datos y con la placa HiLetgo.
+- [ ] Ver en la placa el evento de luz `oscuro` / `normal` / `fuerte`.
+- [ ] Identificar los dos módulos HW que salieron boca abajo y la caja azul.
+- [ ] Gráficos de conexión en inglés.
+
+## Plantilla para el próximo lab
+
+```
+## [fecha hora EST] — Lab N: tema
+- Piezas y pines:
+- Qué se midió:            [serial]
+- Qué falló y por qué:
+- Decisión tomada:
+- Prueba de aprobado:      aprobado / pendiente
+```
