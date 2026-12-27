@@ -6,7 +6,7 @@
 
 The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**. In later levels, Python stores and publishes that data, a local model queries it through **MCP**, and a guardrail (**El Portero**) approves or blocks every action on the physical world.
 
-> **Status: work in progress.** Labs 1 to 5 have passed. The Python, MQTT, MCP and AI parts are not written yet.
+> **Status: work in progress.** Labs 1 to 6 have passed. The Python, MQTT, MCP and AI parts are not written yet.
 
 ![Lab 3 circuit](docs/img/lab03_boton_y_rgb.png)
 
@@ -19,9 +19,10 @@ The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**.
 | 3 | Button and RGB traffic light | [03_semaforo](labs/03_semaforo/03_semaforo.ino) | Passed |
 | 4 | Light (HW-486) | [04_luz](labs/04_luz/04_luz.ino) | Passed |
 | 5 | Sound (HW-485) | [05_sonido](labs/05_sonido/05_sonido.ino) | Passed |
-| 6 to 24 | Water, distance, displays, lock, RFID, Python, MQTT, MCP, AI and WiFi | — | [In the plan](docs/lab-plan.en.md) |
+| 6 | Water | [06_agua](labs/06_agua/06_agua.ino) | Passed |
+| 7 to 24 | Distance, displays, lock, RFID, Python, MQTT, MCP, AI and WiFi | — | [In the plan](docs/lab-plan.en.md) |
 
-Each lab includes everything before it: Lab 5 already reads all five. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) is always the latest version.
+Each lab includes everything before it: Lab 6 already reads all six. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) is always the latest version.
 
 ## Current wiring
 
@@ -33,8 +34,10 @@ Each lab includes everything before it: Lab 5 already reads all five. [firmware/
 | RGB LED HW-478 (R, G, B) | 5, 6, 7, with 220 Ω each |
 | Light HW-486 | A1 |
 | Sound HW-485 (AO) | A2 |
+| Water (S) | A0 |
+| Water (+) | 27, only while reading |
 
-The Mega's 5V and GND feed the breadboard rails, and every sensor is powered from there. The diagrams are in [docs/img](docs/img), labeled in Spanish for now.
+The Mega's 5V and GND feed the breadboard rails, and the sensors are powered from there. The exception is the water sensor, which gets power from pin 27 only while it is read, so it does not corrode. The diagrams are in [docs/img](docs/img), labeled in Spanish for now.
 
 ## Try it
 
@@ -48,7 +51,7 @@ The Mega's 5V and GND feed the breadboard rails, and every sensor is powered fro
 One status line every 2 seconds:
 
 ```json
-{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","ruido":28,"estado":"verde"}
+{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"estado":"verde"}
 ```
 
 And an event the moment something changes:
@@ -58,6 +61,7 @@ And an event the moment something changes:
 {"evento":"sonido","nivel":554}
 {"evento":"luz","nivel":"oscuro"}
 {"evento":"boton","estado":"amarillo"}
+{"evento":"inundacion","valor":1}
 {"error":"dht11"}
 ```
 
@@ -65,19 +69,22 @@ And an event the moment something changes:
 | :--- | :--- |
 | `hum`, `mov` | Humidity (%), motion (0 or 1) |
 | `luz` | Light: `oscuro` (dark), `normal`, `fuerte` (bright) |
+| `luz_n` | Raw light reading (a high number means dark) |
 | `ruido` | Sound level: loudest swing in the last 2 seconds |
+| `agua` | Water level reading; `inundacion` is the flood event (1 on, 0 off) |
 | `estado` | Traffic light: `verde`, `amarillo`, `rojo` (green, yellow, red) |
 
 A cut-off or garbled line can appear when the port opens. Any reader should discard whatever is not valid JSON.
 
 ## Calibration
 
-The light and sound thresholds come from **these** modules in **this** room. Measure yours before using them.
+The light, sound and water thresholds come from **these** modules in **this** room. Measure yours before using them.
 
 | Sensor | Measured | Threshold |
 | :--- | :--- | :--- |
-| Light (A1) | 138 flashlight, 640 room, 979 covered | < 300 `fuerte`, > 800 `oscuro` |
+| Light (A1) | 138 flashlight, 640 room, 979 covered | < 300 `fuerte` (leaves at 340), > 820 `oscuro` (leaves at 740) |
 | Sound (A2) | 18 to 44 quiet and normal voice, 230 to 897 loud | > 200 raises an event |
+| Water (A0) | 4 dry, 29 to 90 damp, 136 to 192 in water | 100 or more: alarm; below 70: cleared |
 
 ## Safety
 

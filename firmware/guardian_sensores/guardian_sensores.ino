@@ -9,6 +9,8 @@
 #define LED_B 7
 #define LUZ A1
 #define SONIDO_AO A2
+#define AGUA A0
+#define AGUA_VCC 27
 
 DHT dht(DHTPIN, DHTTYPE);
 
@@ -17,6 +19,8 @@ const unsigned long REBOTE = 50;
 const unsigned long VENTANA = 50;
 const unsigned long PAUSA_SONIDO = 1000;
 const int UMBRAL_SONIDO = 200;
+const int AGUA_ALTA = 100;
+const int AGUA_BAJA = 70;
 const char* NOMBRES[] = {"verde", "amarillo", "rojo"};
 const char* NIVELES[] = {"oscuro", "normal", "fuerte"};
 
@@ -32,6 +36,9 @@ int luz = 0;
 int nivelLuz = 1;
 int candidato = 1;
 int veces = 0;
+
+bool hayAgua = false;
+int vecesAgua = 0;
 
 int sonMin = 1023;
 int sonMax = 0;
@@ -61,10 +68,44 @@ int leerLuz() {
   return suma / 10;
 }
 
-int clasificarLuz(int valor) {
-  if (valor > 800) return 0;
-  if (valor < 300) return 2;
+// El sensor de agua solo recibe corriente mientras se lee, para que no se corroa
+int leerAgua() {
+  digitalWrite(AGUA_VCC, HIGH);
+  delay(10);
+  analogRead(AGUA);
+  long suma = 0;
+  for (int i = 0; i < 5; i++) {
+    suma += analogRead(AGUA);
+  }
+  digitalWrite(AGUA_VCC, LOW);
+  analogRead(SONIDO_AO);
+  return suma / 5;
+}
+
+// Cada corte tiene un margen, para que el nivel no brinque cuando la luz esta en el borde
+int clasificarLuz(int valor, int actual) {
+  int corteOscuro = (actual == 0) ? 740 : 820;
+  int corteFuerte = (actual == 2) ? 340 : 300;
+  if (valor > corteOscuro) return 0;
+  if (valor < corteFuerte) return 2;
   return 1;
+}
+
+// Alarma: sube con dos lecturas mojadas seguidas y baja con dos por debajo del corte bajo
+void revisarAgua(int valor) {
+  bool cambia = hayAgua ? (valor < AGUA_BAJA) : (valor >= AGUA_ALTA);
+  vecesAgua = cambia ? vecesAgua + 1 : 0;
+  if (vecesAgua < 2) return;
+
+  vecesAgua = 0;
+  hayAgua = !hayAgua;
+  if (hayAgua) {
+    estado = 2;
+    mostrarEstado();
+  }
+  Serial.print("{\"evento\":\"inundacion\",\"valor\":");
+  Serial.print(hayAgua ? 1 : 0);
+  Serial.println("}");
 }
 
 void setup() {
@@ -74,6 +115,8 @@ void setup() {
   pinMode(LED_R, OUTPUT);
   pinMode(LED_G, OUTPUT);
   pinMode(LED_B, OUTPUT);
+  pinMode(AGUA_VCC, OUTPUT);
+  digitalWrite(AGUA_VCC, LOW);
   dht.begin();
 
   color(255, 0, 0); delay(700);
@@ -82,7 +125,7 @@ void setup() {
   mostrarEstado();
 
   luz = leerLuz();
-  nivelLuz = clasificarLuz(luz);
+  nivelLuz = clasificarLuz(luz, 1);
   candidato = nivelLuz;
   inicioVentana = millis();
 }
@@ -133,7 +176,7 @@ void loop() {
   if (millis() - ultimaLuz >= 200) {
     ultimaLuz = millis();
     luz = leerLuz();
-    int nuevo = clasificarLuz(luz);
+    int nuevo = clasificarLuz(luz, nivelLuz);
     if (nuevo == candidato) {
       if (veces < 3) veces++;
     } else {
@@ -152,6 +195,8 @@ void loop() {
     ultimaLectura = millis();
     float h = dht.readHumidity();
     float t = dht.readTemperature();
+    int agua = leerAgua();
+    revisarAgua(agua);
 
     if (isnan(h) || isnan(t)) {
       Serial.println("{\"error\":\"dht11\"}");
@@ -164,8 +209,12 @@ void loop() {
       Serial.print(mov);
       Serial.print(",\"luz\":\"");
       Serial.print(NIVELES[nivelLuz]);
-      Serial.print("\",\"ruido\":");
+      Serial.print("\",\"luz_n\":");
+      Serial.print(luz);
+      Serial.print(",\"ruido\":");
       Serial.print(ruidoMax);
+      Serial.print(",\"agua\":");
+      Serial.print(agua);
       Serial.print(",\"estado\":\"");
       Serial.print(NOMBRES[estado]);
       Serial.println("\"}");

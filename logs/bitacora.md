@@ -18,7 +18,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 3 | Botón y semáforo RGB | Aprobado, 26-dic-2026 |
 | 4 | Luz (HW-486) | Aprobado, 26-dic-2026 |
 | 5 | Sonido (HW-485) | Aprobado, 27-dic-2026 |
-| 6 | Agua | Siguiente |
+| 6 | Agua | Aprobado, 27-dic-2026 |
+| 7 | Distancia | Siguiente |
 
 ---
 
@@ -124,8 +125,33 @@ Primero se midió y después se pusieron los cortes:
 
 ---
 
+## [2026-12-27 10:14–10:36 EST] — Lab 6: agua
+
+- Cables: naranja (–) al riel GND, verde (S) a A0, amarillo (+) al **pin 27**. El sensor solo recibe corriente mientras se lee, para que no se corroa.
+- Primero se midió y después se puso el corte:
+
+| Condición | Valor en A0 [serial] |
+| :--- | :--- |
+| Seco | 4 |
+| Húmedo | 29 a 90 |
+| Con agua | 136 a 192 |
+
+La condición de cada tramo se dedujo por el orden de las pruebas; las capturas no la llevan escrita.
+
+- **Error de diagnóstico:** las primeras lecturas, de 143 a 183, no bajaban a 0 y se sospechó de un cable flojo. No era eso: el sensor seguía mojado. Al secarse bajó solo hasta 4 [serial].
+- Un `0` suelto en medio de las lecturas con agua, sin explicar. Por eso la alarma pide dos lecturas seguidas para subir y dos para bajar.
+- Alarma: sube con 100 o más, baja por debajo de 70. Pone el semáforo en rojo y ahí se queda hasta que alguien aprieta el botón.
+- En la placa: húmedo hasta 90 sin alarma; con agua, 150 y 159, evento `inundacion` y `estado` en rojo [serial].
+- **Luz:** el nivel brincaba entre `oscuro` y `normal`. La lectura del cuarto estaba en 785 a 800, justo en el corte de 800 [serial]. Ahora `oscuro` entra por encima de 820 y sale en 740 o menos; `fuerte` entra por debajo de 300 y sale en 340 o más. No volvió a brincar en esta prueba [serial]. Se añadió `luz_n` con el valor real.
+- Cuatro errores `dht11` durante las pruebas, cerca de golpes y movimiento [serial]. Sospecha: un cable flojo. Sin confirmar.
+- **Lab 6 aprobado:** distingue seco de mojado. La bajada de la alarma y el botón que la apaga están [simulado]; falta verlos en la placa.
+
+---
+
 ## Deudas
 
+- [ ] Lab 6: ver en la placa `inundacion` con valor 0 y el botón devolviendo el semáforo a verde.
+- [ ] Revisar los cables del DHT11 (errores sueltos al mover la mesa).
 - [ ] NodeMCU: probar con un cable de datos y con la placa HiLetgo.
 - [ ] Ver en la placa el evento de luz `fuerte` (`oscuro` y `normal` ya se vieron).
 - [ ] Identificar los dos módulos HW que salieron boca abajo y la caja azul.

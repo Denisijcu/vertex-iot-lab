@@ -6,7 +6,7 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 5 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
+> **Estado: en construcción.** Labs 1 al 6 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 
@@ -19,9 +19,10 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 3 | Botón y semáforo RGB | [03_semaforo](labs/03_semaforo/03_semaforo.ino) | Aprobado |
 | 4 | Luz (HW-486) | [04_luz](labs/04_luz/04_luz.ino) | Aprobado |
 | 5 | Sonido (HW-485) | [05_sonido](labs/05_sonido/05_sonido.ino) | Aprobado |
-| 6 a 24 | Agua, distancia, pantallas, cerradura, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
+| 6 | Agua | [06_agua](labs/06_agua/06_agua.ino) | Aprobado |
+| 7 a 24 | Distancia, pantallas, cerradura, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
 
-Cada lab incluye todo lo anterior: el 5 ya lee los cinco. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
+Cada lab incluye todo lo anterior: el 6 ya lee los seis. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
 
 ## Conexiones actuales
 
@@ -33,8 +34,10 @@ Cada lab incluye todo lo anterior: el 5 ya lee los cinco. [firmware/guardian_sen
 | LED RGB HW-478 (R, G, B) | 5, 6, 7, con 220 Ω cada uno |
 | Luz HW-486 | A1 |
 | Sonido HW-485 (AO) | A2 |
+| Agua (S) | A0 |
+| Agua (+) | 27, solo al leer |
 
-El 5V y el GND del Mega van a los rieles de la protoboard, y todos los sensores se alimentan de ahí. Los gráficos están en [docs/img](docs/img).
+El 5V y el GND del Mega van a los rieles de la protoboard, y los sensores se alimentan de ahí. La excepción es el de agua, que recibe corriente del pin 27 solo mientras se lee, para que no se corroa. Los gráficos están en [docs/img](docs/img).
 
 ## Cómo probarlo
 
@@ -48,7 +51,7 @@ El 5V y el GND del Mega van a los rieles de la protoboard, y todos los sensores 
 Una línea de estado cada 2 segundos:
 
 ```json
-{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","ruido":28,"estado":"verde"}
+{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"estado":"verde"}
 ```
 
 Y un evento en el momento en que algo cambia:
@@ -58,6 +61,7 @@ Y un evento en el momento en que algo cambia:
 {"evento":"sonido","nivel":554}
 {"evento":"luz","nivel":"oscuro"}
 {"evento":"boton","estado":"amarillo"}
+{"evento":"inundacion","valor":1}
 {"error":"dht11"}
 ```
 
@@ -65,12 +69,13 @@ Al abrir el puerto puede salir alguna línea cortada o con símbolos. Quien lea 
 
 ## Calibración
 
-Los cortes de luz y sonido salen de lo medido con **estos** módulos y en **este** cuarto. Mide los tuyos antes de usarlos.
+Los cortes de luz, sonido y agua salen de lo medido con **estos** módulos y en **este** cuarto. Mide los tuyos antes de usarlos.
 
 | Sensor | Medido | Corte |
 | :--- | :--- | :--- |
-| Luz (A1) | 138 linterna, 640 cuarto, 979 tapado | < 300 `fuerte`, > 800 `oscuro` |
+| Luz (A1) | 138 linterna, 640 cuarto, 979 tapado | < 300 `fuerte` (sale en 340), > 820 `oscuro` (sale en 740) |
 | Sonido (A2) | 18 a 44 calma y voz normal, 230 a 897 golpes | > 200 genera evento |
+| Agua (A0) | 4 seco, 29 a 90 húmedo, 136 a 192 con agua | 100 o más: alarma; menos de 70: se quita |
 
 ## Seguridad
 
