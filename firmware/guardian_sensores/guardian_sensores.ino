@@ -1,4 +1,5 @@
 #include <DHT.h>
+#include <LiquidCrystal.h>
 
 #define DHTPIN 2
 #define DHTTYPE DHT11
@@ -15,6 +16,7 @@
 #define ECHO 25
 
 DHT dht(DHTPIN, DHTTYPE);
+LiquidCrystal lcd(30, 31, 32, 33, 34, 35);
 
 const unsigned long INTERVALO = 2000;
 const unsigned long REBOTE = 50;
@@ -50,6 +52,15 @@ float tempAire = 25;
 bool dhtFalla = false;
 float distancias[3] = {SIN_ECO, SIN_ECO, SIN_ECO};
 int turno = 0;
+
+const unsigned long CADA_PANTALLA = 250;
+unsigned long ultimaPantalla = 0;
+const unsigned long REPARAR_PANTALLA = 5000;
+unsigned long ultimaReparacion = 0;
+float tempUltima = NAN;
+float humUltima = NAN;
+char fila0[17] = "";
+char fila1[17] = "";
 
 int sonMin = 1023;
 int sonMax = 0;
@@ -113,6 +124,47 @@ float distanciaMedia() {
   return max(min(a, b), min(max(a, b), c));
 }
 
+// Escribe una fila de 16 letras, solo si cambio, para que la pantalla no parpadee
+void escribirFila(int fila, const char* texto, char* anterior) {
+  char nueva[17];
+  snprintf(nueva, sizeof(nueva), "%-16s", texto);
+  if (strcmp(nueva, anterior) == 0) return;
+  strcpy(anterior, nueva);
+  lcd.setCursor(0, fila);
+  lcd.print(nueva);
+}
+
+// Si un falso contacto revuelve las letras, esto las recupera solo
+void repararPantalla() {
+  lcd.begin(16, 2);
+  fila0[0] = 0;
+  fila1[0] = 0;
+}
+
+void mostrarPantalla(int mov) {
+  char texto[40];
+  char numero[12];
+
+  if (isnan(tempUltima)) {
+    snprintf(texto, sizeof(texto), "--.-C --%% MOV %s", mov ? "SI" : "NO");
+  } else {
+    dtostrf(tempUltima, 4, 1, numero);
+    snprintf(texto, sizeof(texto), "%sC %d%% MOV %s", numero, (int)humUltima, mov ? "SI" : "NO");
+  }
+  escribirFila(0, texto, fila0);
+
+  float dist = distanciaMedia();
+  if (hayAgua) {
+    snprintf(texto, sizeof(texto), "!! HAY AGUA !!");
+  } else if (dist >= SIN_ECO) {
+    snprintf(texto, sizeof(texto), "---cm %s", NOMBRES[estado]);
+  } else {
+    dtostrf(dist, 1, 1, numero);
+    snprintf(texto, sizeof(texto), "%scm %s", numero, NOMBRES[estado]);
+  }
+  escribirFila(1, texto, fila1);
+}
+
 // Cada corte tiene un margen, para que el nivel no brinque cuando la luz esta en el borde
 int clasificarLuz(int valor, int actual) {
   int corteOscuro = (actual == 0) ? 880 : 920;
@@ -152,6 +204,10 @@ void setup() {
   pinMode(ECHO, INPUT);
   digitalWrite(TRIG, LOW);
   dht.begin();
+  lcd.begin(16, 2);
+  lcd.print("Vertex Guardian");
+  lcd.setCursor(0, 1);
+  lcd.print("Arrancando...");
 
   color(255, 0, 0); delay(700);
   color(0, 255, 0); delay(700);
@@ -243,6 +299,8 @@ void loop() {
     if (falla && !dhtFalla) Serial.println("{\"error\":\"dht11\"}");
     dhtFalla = falla;
     if (!falla) tempAire = t;
+    tempUltima = t;
+    humUltima = h;
     float dist = distanciaMedia();
 
     Serial.print("{\"temp_c\":");
@@ -269,5 +327,16 @@ void loop() {
     Serial.print(NOMBRES[estado]);
     Serial.println("\"}");
     ruidoMax = 0;
+  }
+
+  if (millis() - ultimaReparacion >= REPARAR_PANTALLA) {
+    ultimaReparacion = millis();
+    repararPantalla();
+    mostrarPantalla(mov);
+  }
+
+  if (millis() - ultimaPantalla >= CADA_PANTALLA) {
+    ultimaPantalla = millis();
+    mostrarPantalla(mov);
   }
 }

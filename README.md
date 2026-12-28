@@ -6,7 +6,7 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 7 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
+> **Estado: en construcción.** Labs 1 al 8 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 
@@ -21,9 +21,10 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 5 | Sonido (HW-485) | [05_sonido](labs/05_sonido/05_sonido.ino) | Aprobado |
 | 6 | Agua | [06_agua](labs/06_agua/06_agua.ino) | Aprobado |
 | 7 | Distancia (HC-SR04) | [07_distancia](labs/07_distancia/07_distancia.ino) | Aprobado |
-| 8 a 24 | Pantallas, cerradura, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
+| 8 | Pantalla LCD | [08_pantalla](labs/08_pantalla/08_pantalla.ino) | Aprobado |
+| 9 a 24 | Alarma, cerradura, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
 
-Cada lab incluye todo lo anterior: el 7 ya lee los siete. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
+Cada lab incluye todo lo anterior: el 8 lee los siete sensores y los muestra en la pantalla. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
 
 ## Conexiones actuales
 
@@ -38,6 +39,7 @@ Cada lab incluye todo lo anterior: el 7 ya lee los siete. [firmware/guardian_sen
 | Agua (S) | A0 |
 | Agua (+) | 27, solo al leer |
 | Distancia HC-SR04 (Trig, Echo) | 24, 25 |
+| Pantalla LCD (RS, E, D4 a D7) | 30, 31, 32 a 35. Contraste fijo: 1 kΩ de V0 a GND |
 
 El 5V y el GND del Mega van a los rieles de la protoboard, y los sensores se alimentan de ahí. La excepción es el de agua, que recibe corriente del pin 27 solo mientras se lee, para que no se corroa. Los gráficos están en [docs/img](docs/img).
 

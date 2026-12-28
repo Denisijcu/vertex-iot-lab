@@ -6,7 +6,7 @@
 
 The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**. In later levels, Python stores and publishes that data, a local model queries it through **MCP**, and a guardrail (**El Portero**) approves or blocks every action on the physical world.
 
-> **Status: work in progress.** Labs 1 to 7 have passed. The Python, MQTT, MCP and AI parts are not written yet.
+> **Status: work in progress.** Labs 1 to 8 have passed. The Python, MQTT, MCP and AI parts are not written yet.
 
 ![Lab 3 circuit](docs/img/lab03_boton_y_rgb.png)
 
@@ -21,9 +21,10 @@ The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**.
 | 5 | Sound (HW-485) | [05_sonido](labs/05_sonido/05_sonido.ino) | Passed |
 | 6 | Water | [06_agua](labs/06_agua/06_agua.ino) | Passed |
 | 7 | Distance (HC-SR04) | [07_distancia](labs/07_distancia/07_distancia.ino) | Passed |
-| 8 to 24 | Displays, lock, RFID, Python, MQTT, MCP, AI and WiFi | — | [In the plan](docs/lab-plan.en.md) |
+| 8 | LCD display | [08_pantalla](labs/08_pantalla/08_pantalla.ino) | Passed |
+| 9 to 24 | Alarm, lock, RFID, Python, MQTT, MCP, AI and WiFi | — | [In the plan](docs/lab-plan.en.md) |
 
-Each lab includes everything before it: Lab 7 already reads all seven. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) is always the latest version.
+Each lab includes everything before it: Lab 8 reads all seven sensors and shows them on the display. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) is always the latest version.
 
 ## Current wiring
 
@@ -38,6 +39,7 @@ Each lab includes everything before it: Lab 7 already reads all seven. [firmware
 | Water (S) | A0 |
 | Water (+) | 27, only while reading |
 | Distance HC-SR04 (Trig, Echo) | 24, 25 |
+| LCD display (RS, E, D4 to D7) | 30, 31, 32 to 35. Fixed contrast: 1 kΩ from V0 to GND |
 
 The Mega's 5V and GND feed the breadboard rails, and the sensors are powered from there. The exception is the water sensor, which gets power from pin 27 only while it is read, so it does not corrode. The diagrams are in [docs/img](docs/img), labeled in Spanish for now.
 

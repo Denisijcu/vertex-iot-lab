@@ -5,7 +5,7 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 
 **Qué es:** 24 labs que van del primer sensor a un guardián físico con IA. Los sensores van a un Mega 2560, este habla JSON por USB y, en los niveles siguientes, un modelo local consulta esos datos por MCP y el Portero aprueba o bloquea cada acción.
 
-> Regla de esta bitácora: cada cifra dice de dónde sale. **[serial]** = leída en el Serial Monitor, en las capturas de Denis. **[PC]** = comprobada en Windows, en el HP-Omen. **[foto]** = vista en una foto del montaje. **[simulado]** = lógica probada en una simulación, no en la placa. Lo que no está medido, se dice.
+> Regla de esta bitácora: cada cifra dice de dónde sale. **[serial]** = leída en el Serial Monitor, en las capturas de Denis. **[PC]** = comprobada en Windows, en el HP-Omen. **[foto]** = vista en una foto del montaje. **[video]** = vista en un video de Denis. **[simulado]** = lógica probada en una simulación, no en la placa. Lo que no está medido, se dice.
 
 ---
 
@@ -20,7 +20,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 5 | Sonido (HW-485) | Aprobado, 27-dic-2026 |
 | 6 | Agua | Aprobado, 27-dic-2026 |
 | 7 | Distancia (HC-SR04) | Aprobado, 27-dic-2026 |
-| 8 | Pantalla | Siguiente |
+| 8 | Pantalla LCD | Aprobado, 27-dic-2026 |
+| 9 | Alarma (bocina) | Siguiente |
 
 ---
 
@@ -162,10 +163,25 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 
 ---
 
+## [2026-12-27 20:38–21:35 EST] — Lab 8: pantalla LCD
+
+- LCD de 16x2 en su propia protoboard chica, con 5V y GND traídos de la grande. RS 30, E 31, D4 a D7 en 32 a 35. D0 a D3 sin conectar.
+- **La perilla no servía:** era B1M, un millón de ohmios [foto]. El contraste quedó fijo con 1 kΩ de V0 a GND. La luz de fondo lleva 220 Ω en serie.
+- **Error 1:** la pantalla encendió, pero con las letras revueltas [foto]. Todos los símbolos terminaban en el mismo medio byte (F), y los otros medios formaban "26." La pantalla leía cada letra en dos mitades, en modo de 8 bits. Eso probó que los cables de datos estaban bien. Sospecha: falso contacto en RS o E. Sin confirmar.
+- Arreglo: revisar esos cables y reiniciar la pantalla por código cada 5 segundos, para que se recupere sola. Desde entonces se leyó bien en las tres fotos siguientes [foto].
+- **Error 2, del gráfico:** la pantalla estaba dibujada al revés. Se lee con las patas arriba. Corregido.
+- El corte nuevo de luz (920) ya se vio en la placa: cuarto entre 674 y 936, siempre `normal` [serial].
+- **Reinicio sin explicar:** entre las 21:31:20 y las 21:31:24 el Mega arrancó de nuevo [serial]. No se sabe si fue el botón RESET o un corte de corriente.
+- Video de Denis, 88 segundos: `!! HAY AGUA !!` aparece al meter el sensor en el vaso y se quita al sacarlo, con el semáforo todavía en rojo. En los cuadros revisados, uno cada 2 segundos, las letras no se revolvieron y el Mega no se reinició [video].
+- **Lab 8 aprobado:** muestra temperatura, humedad, movimiento, distancia y semáforo en vivo, y cambió de `MOV NO` a `MOV SI` [foto].
+
+---
+
 ## Deudas
 
-- [ ] Lab 7: ver en la placa el corte nuevo de luz y medir `luz_n` de noche con la luz apagada.
-- [ ] Lab 6: ver en la placa `inundacion` con valor 0 y el botón devolviendo el semáforo a verde.
+- [ ] Reinicio del Mega: ver si se repite sin tocar RESET. Aislar la pata pelada de la resistencia de 220 Ω, que lleva 5V junto a un cable de GND.
+- [ ] Medir `luz_n` de noche con la luz apagada.
+- [x] Lab 6: la alarma baja sola al sacar el sensor [video] y el semáforo volvió a verde después [foto, 21:46]. Fue con el botón, confirmado por Denis.
 - [ ] DHT11: cambiar los cables si vuelve a fallar (ya se soltaron una vez).
 - [ ] NodeMCU: probar con un cable de datos y con la placa HiLetgo.
 - [ ] Ver en la placa el evento de luz `fuerte` (`oscuro` y `normal` ya se vieron).

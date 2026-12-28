@@ -2,7 +2,7 @@
 
 26 dic 2026 · Denis Sánchez Leyva · Vertex Coders LLC
 
-Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua) y 7 (distancia) están aprobados. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
+Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua), 7 (distancia) y 8 (pantalla) están aprobados. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
 
 ## Cómo se trabaja cada lab
 
@@ -103,7 +103,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 
 | Lab | Piezas | Se aprende | Aprobado cuando |
 | --- | --- | --- | --- |
-| 8. Pantalla | LCD, potenciómetro | Mostrar datos | Muestra temperatura y movimiento en vivo |
+| 8. Pantalla (hecho) | LCD, resistencias de 1 kΩ y 220 Ω | Mostrar datos | Muestra temperatura y movimiento en vivo |
 | 9. Alarma | Bocina | Tonos sin `delay()` | Suena sin frenar las lecturas |
 | 10. Iconos | Matriz 8x8 | Bus serial de pantalla | Cambia de icono según el estado |
 | 11. Cerradura | Servo, fuente aparte | Alimentación separada | Abre y cierra sin reiniciar el Mega |
