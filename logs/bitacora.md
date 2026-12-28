@@ -23,7 +23,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 8 | Pantalla LCD | Aprobado, 27-dic-2026 |
 | 9 | Alarma (bocina) | Aprobado, 27-dic-2026 |
 | 10 | Iconos (matriz 8x8) | Aprobado, 27-dic-2026 |
-| 11 | Cerradura (servo) | Siguiente |
+| 11 | Cerradura (servo) | Aprobado, 28-dic-2026 |
+| 12 | Ventilador (relé y motor) | Siguiente |
 
 ---
 
@@ -209,12 +210,30 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - Esquema eléctrico completo de los labs 1 a 10, Rev. A, en español e inglés. Sale de las conexiones documentadas en cada lab, no de medir el montaje. Las dos resistencias internas de 10 kΩ, en los módulos del botón y de la luz, son el valor típico, sin medir.
 - **Lab 10 aprobado:** el icono cambia con el estado, carita y X vistas en la placa [foto].
 
+## [2026-12-28 11:13–11:53 EST] — Lab 11: cerradura
+
+- Servo SG90 con su propia fuente, una TACKLIFE MDC01 de mesa a 5.00 V con límite de 1 A. El 5V del Mega no toca el servo.
+- La puerta se abre con `a` en el Serial Monitor o con el botón apretado un segundo. Se cierra sola a los 5 segundos. El toque corto sigue cambiando el semáforo.
+- **No se movía.** El Mega decía `abierta` y `cerrada` bien [serial], pero el servo estaba quieto. La fuente marcaba 0.001 A en reposo [foto].
+- **Hallazgo 1:** en el hueco del pin 11 hay una punta de cable partida. La vio Denis. El servo pasa al **pin 10**.
+- **Hallazgo 2:** con el pin 10 seguía sin moverse. El gráfico de Claude llevaba la tierra del servo por el riel de la protoboard. Denis unió el cable marrón del servo directo al negro de la fuente, y funcionó. Se corrigió el gráfico.
+- No se midió por qué fallaba el camino por el riel. Sospecha: falso contacto.
+- `prueba_servo` mueve el servo solo, sin sensores, por los pines 9, 10 y 12 a la vez. Sirvió para separar la falla del servo de la del montaje.
+- Abrió y cerró dos veces en 5.0 s, a las 11:53:18 y 11:53:32, sin ninguna línea `arranque` [serial]. El movimiento lo confirmó Denis. No se anotó cuál de las dos aperturas fue con el botón.
+- Los iconos ya salen derechos: carita vista en la placa [foto].
+- Con el servo funcionando, la temperatura todavía salta de 23.9 a 29.6 °C y el ruido va de 79 a 354 [serial]. La fuente aparte no quitó ese problema.
+- La alarma de agua estaba puesta a las 11:42 con el agua en 46 a 58, y a las 11:52 con 31 [serial]. No se vio qué la disparó.
+- Esquema eléctrico, Rev. B: se añaden el servo y su fuente.
+- **Lab 11 aprobado:** abre y cierra sin reiniciar el Mega.
+
 ---
 
 ## Deudas
 
-- [ ] Lab 10: subir la versión con `GIRO = 1`, ver los iconos derechos y ver el signo de alerta en la placa.
-- [ ] Ruido eléctrico: el micrófono en calma subió de 4 a 44 con la matriz y la temperatura salta con la sirena. Probar con la fuente aparte en el Lab 11.
+- [ ] Pin 11 del Mega: tiene una punta de cable partida dentro. No usarlo hasta sacarla, con todo desconectado.
+- [ ] Alarma de agua: ver qué la disparó el 28-dic con el sensor en valores bajos.
+- [ ] Lab 10: ver el signo de alerta en la placa. Los iconos ya salen derechos, 28-dic [foto].
+- [ ] Ruido eléctrico: el micrófono en calma subió de 4 a 44 con la matriz y la temperatura salta con la sirena. La fuente aparte del Lab 11 no lo quitó. Revisar los cables de 5V y GND del Mega a los rieles.
 - [x] Lab 9: el botón del módulo (pin 4) calla la sirena. Confirmado por Denis, 27-dic 22:59, después de aclarar que no era el RESET.
 - [ ] Reinicio del Mega: ver si se repite sin tocar RESET. Aislar la pata pelada de la resistencia de 220 Ω, que lleva 5V junto a un cable de GND.
 - [ ] Medir `luz_n` de noche con la luz apagada.

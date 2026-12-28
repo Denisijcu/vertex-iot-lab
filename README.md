@@ -6,7 +6,7 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 10 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
+> **Estado: en construcción.** Labs 1 al 11 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 
@@ -24,13 +24,14 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 8 | Pantalla LCD | [08_pantalla](labs/08_pantalla/08_pantalla.ino) | Aprobado |
 | 9 | Alarma (bocina) | [09_alarma](labs/09_alarma/09_alarma.ino) | Aprobado |
 | 10 | Iconos (matriz 8x8) | [10_iconos](labs/10_iconos/10_iconos.ino) | Aprobado |
-| 11 a 24 | Cerradura, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
+| 11 | Cerradura (servo) | [11_cerradura](labs/11_cerradura/11_cerradura.ino) | Aprobado |
+| 12 a 24 | Ventilador, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
 
-Cada lab incluye todo lo anterior: el 10 lee los siete sensores, los muestra en la pantalla y la matriz, y suena si hay agua. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
+Cada lab incluye todo lo anterior: el 11 lee los siete sensores, los muestra en la pantalla y la matriz, suena si hay agua y mueve la cerradura. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
 
 ## Esquema eléctrico
 
-![Esquema eléctrico de los labs 1 a 10](docs/img/esquema_electrico.es.png)
+![Esquema eléctrico de los labs 1 a 11](docs/img/esquema_electrico.es.png)
 
 También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuentes/esquema.py](docs/fuentes/esquema.py).
 
@@ -48,10 +49,11 @@ También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuente
 | Agua (+) | 27, solo al leer |
 | Distancia HC-SR04 (Trig, Echo) | 24, 25 |
 | Bocina | 8, con 220 Ω en serie |
+| Servo SG90 | 10, con fuente aparte de 5 V |
 | Matriz 8x8 MAX7219 (DIN, CLK, CS) | 36, 37, 38 |
 | Pantalla LCD (RS, E, D4 a D7) | 30, 31, 32 a 35. Contraste fijo: 1 kΩ de V0 a GND |
 
-El 5V y el GND del Mega van a los rieles de la protoboard, y los sensores se alimentan de ahí. La excepción es el de agua, que recibe corriente del pin 27 solo mientras se lee, para que no se corroa. Los gráficos están en [docs/img](docs/img).
+El 5V y el GND del Mega van a los rieles de la protoboard, y los sensores se alimentan de ahí. La excepción es el de agua, que recibe corriente del pin 27 solo mientras se lee, para que no se corroa. El servo usa su propia fuente de 5 V: el **–** de la fuente se une al GND del Mega, y el **+** va solo al servo. Los gráficos están en [docs/img](docs/img).
 
 ## Cómo probarlo
 
@@ -65,7 +67,7 @@ El 5V y el GND del Mega van a los rieles de la protoboard, y los sensores se ali
 Una línea de estado cada 2 segundos:
 
 ```json
-{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"alarma":0,"estado":"verde"}
+{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"alarma":0,"puerta":"cerrada","estado":"verde"}
 ```
 
 Y un evento en el momento en que algo cambia:
@@ -77,11 +79,14 @@ Y un evento en el momento en que algo cambia:
 {"evento":"boton","estado":"amarillo"}
 {"evento":"inundacion","valor":1}
 {"evento":"alarma","valor":1}
-{"evento":"arranque","lab":10}
+{"evento":"puerta","valor":"abierta"}
+{"evento":"arranque","lab":11}
 {"error":"dht11"}
 ```
 
 Si el DHT11 falla, `temp_c` y `hum` salen en `null` y los demás sensores siguen. `dist_cm` sale en `null` cuando no hay eco.
+
+Para abrir la puerta, escribe `a` en el Serial Monitor o aprieta el botón un segundo. Se cierra sola a los 5 segundos, o antes con `c`.
 
 Al abrir el puerto puede salir alguna línea cortada o con símbolos. Quien lea el puerto debe descartar lo que no sea JSON válido.
 

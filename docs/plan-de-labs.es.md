@@ -2,7 +2,7 @@
 
 26 dic 2026 · Denis Sánchez Leyva · Vertex Coders LLC
 
-Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua), 7 (distancia), 8 (pantalla), 9 (alarma) y 10 (iconos) están aprobados. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
+Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua), 7 (distancia), 8 (pantalla), 9 (alarma), 10 (iconos) y 11 (cerradura) están aprobados. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
 
 ## Cómo se trabaja cada lab
 
@@ -23,7 +23,7 @@ El código de cada lab se escribe al llegar a él, con los pines ya confirmados 
 - **Láser (HW-493):** nunca apuntarlo a los ojos ni a superficies que reflejen.
 - **Relé:** solo cargas de bajo voltaje, hasta 12 V. Nada de 110 V en estos labs.
 - **RFID RC522:** se alimenta a 3.3 V, nunca a 5 V.
-- **Servo y motor:** se alimentan de la fuente de protoboard, no del Mega, con los GND unidos.
+- **Servo y motor:** se alimentan de una fuente aparte, no del Mega, con los GND unidos.
 - **Latidos (HW-502):** es un juguete para aprender, no un equipo médico.
 
 ## Inventario
@@ -62,7 +62,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 | Botón | 4 |
 | RGB (rojo, verde, azul) | 5, 6, 7 |
 | Bocina | 8 |
-| Servo | 11 |
+| Servo | 10 |
 | Receptor IR | 12 |
 | Encoder (SW, CLK, DT) | 17, 18, 19 |
 | Bus I2C: DS1307 y GY-521 | SDA 20, SCL 21 |
@@ -106,7 +106,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 | 8. Pantalla (hecho) | LCD, resistencias de 1 kΩ y 220 Ω | Mostrar datos | Muestra temperatura y movimiento en vivo |
 | 9. Alarma (hecho) | Bocina | Tonos sin `delay()` | Suena sin frenar las lecturas |
 | 10. Iconos (hecho) | Matriz 8x8 | Bus serial de pantalla | Cambia de icono según el estado |
-| 11. Cerradura | Servo, fuente aparte | Alimentación separada | Abre y cierra sin reiniciar el Mega |
+| 11. Cerradura (hecho) | Servo, fuente aparte | Alimentación separada | Abre y cierra sin reiniciar el Mega |
 | 12. Ventilador | Relé, motor DC | Controlar una carga | Arranca al pasar la temperatura fijada |
 
 ### Nivel 3: combinar sensores

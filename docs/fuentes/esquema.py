@@ -1,11 +1,9 @@
-# Genera el esquema electrico en PNG y PDF. Uso: pip install cairosvg; python esquema.py
-import cairosvg
-from pathlib import Path
+import cairosvg,sys
 def build(L):
     es=L=='es'; t=lambda a,b:a if es else b
     s=[];a=s.append
     NET,SYM,RED,BLU,GR='#0a7a3b','#111','#c41e1e','#1d4e89','#666'
-    W_,H_=2640,1900
+    W_,H_=2640,2160
     a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W_}" height="{H_}"><rect width="{W_}" height="{H_}" fill="#fff"/><rect x="20" y="20" width="{W_-40}" height="{H_-40}" fill="none" stroke="#111" stroke-width="3"/>')
     def T(x,y,tx,sz=20,c=SYM,an='start',w='normal'):a(f'<text x="{x}" y="{y}" font-family="DejaVu Sans" font-size="{sz}" fill="{c}" text-anchor="{an}" font-weight="{w}">{tx}</text>')
     def P(pts,c=SYM,w=3):a(f'<polyline points="{pts}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"/>')
@@ -46,10 +44,10 @@ def build(L):
     def SPK(x,y):
         a(f'<rect x="{x}" y="{y-12}" width="24" height="74" fill="#fff" stroke="#111" stroke-width="3"/><polygon points="{x+24},{y-12} {x+60},{y-42} {x+60},{y+92} {x+24},{y+62}" fill="#fff" stroke="#111" stroke-width="3"/>')
     # titulo
-    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 10','IoT Guardian: electrical schematic, labs 1 to 10'),38,SYM,'start','bold')
-    T(60,112,t('Alimentación: 5 V por el USB del Mega. Todos los GND están unidos.','Power: 5 V from the Mega USB port. All GND points are connected together.'),21,GR)
+    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 11','IoT Guardian: electrical schematic, labs 1 to 11'),38,SYM,'start','bold')
+    T(60,112,t('Alimentación: 5 V por el USB del Mega. El servo tiene su propia fuente. Todos los GND están unidos.','Power: 5 V from the Mega USB port. The servo has its own supply. All GND points are connected together.'),21,GR)
     # MEGA
-    MX,MR,MT,MB=1080,1520,180,1690
+    MX,MR,MT,MB=1080,1520,180,1950
     B(MX,MT,MR-MX,MB-MT,f='#eef4fb')
     T(1300,900,'U1',34,BLU,'middle','bold');T(1300,945,'ELEGOO',28,BLU,'middle','bold');T(1300,982,'MEGA 2560 R3',28,BLU,'middle','bold');T(1300,1015,'ATmega2560',20,GR,'middle')
     N(f'1220,{MT} 1220,{MT-12}');V5(1220,MT-12);T(1220,MT+30,'5V',20,SYM,'middle','bold')
@@ -111,8 +109,15 @@ def build(L):
     for yy,n,p in((1380,'DIN','36'),(1440,'CLK','37'),(1500,'CS','38')):pr(yy,p);N(f'{MR},{yy} {BX},{yy}');T(BX+10,yy+6,n,17)
     rp(1385,'VCC');N(f'{BR},1385 2350,1385');V5(2350,1385);rp(1440,'GND');N(f'{BR},1440 2350,1440');GND(2350,1440)
     rp(1520,'DOUT');P(f'{BR},1520 2312,1520');NC(2312,1520)
+    # servo y fuente
+    B(BX,1640,BR-BX,200);T(2080,1730,'M1',26,BLU,'middle','bold');T(2080,1760,'Servo SG90',21,SYM,'middle','bold');T(2080,1785,t('cerradura','lock'),16,GR,'middle')
+    pr(1690,'10');N(f'{MR},1690 {BX},1690');T(BX+10,1696,t('S naranja','S orange'),17)
+    rp(1690,t('V+ rojo','V+ red'));rp(1800,t('GND marrón','GND brown'))
+    P(f'{BR},1690 2430,1690',RED);T(2355,1680,'5 V',17,RED,'middle','bold');N(f'{BR},1800 2430,1800');dot(2355,1800);GND(2355,1800)
+    B(2430,1640,170,200);T(2515,1735,'PS1',24,BLU,'middle','bold');T(2515,1762,t('Fuente aparte','Own supply'),17,SYM,'middle','bold');T(2515,1785,'5.00 V / 1 A',16,GR,'middle');T(2440,1698,'+',24,RED,'start','bold');T(2440,1808,'–',24,SYM,'start','bold')
+    T(2600,1870,t('El + de PS1 no se une al +5V del Mega.','PS1 + is not joined to the Mega +5V.'),17,RED,'end')
     # leyenda
-    ly=1800;T(60,1738,t('Símbolos','Symbols'),22,SYM,'start','bold')
+    ly=2060;T(60,1998,t('Símbolos','Symbols'),22,SYM,'start','bold')
     RH(70,ly,'','',90);T(115,ly+48,t('resistencia','resistor'),17,SYM,'middle')
     RV(290,ly-36,72,'',True);T(290,ly+60,t('fotorresistencia','photoresistor'),17,SYM,'middle')
     P(f'420,{ly} 450,{ly}');LED(450,ly,'#fff');P(f'477,{ly} 507,{ly}');T(463,ly+48,'LED',17,SYM,'middle')
@@ -124,13 +129,13 @@ def build(L):
     dot(1345,ly);N(f'1315,{ly} 1375,{ly}');N(f'1345,{ly} 1345,{ly+22}');T(1345,ly+48,t('unión','junction'),17,SYM,'middle')
     a(f'<rect x="1440" y="{ly-25}" width="90" height="50" fill="none" stroke="#111" stroke-width="3" stroke-dasharray="10 7"/>');T(1485,ly+48,t('módulo por dentro','inside a module'),17,SYM,'middle')
     # cajetin
-    B(1720,1640,880,220,f='#fff');P('1720,1700 2600,1700');P('1720,1780 2600,1780');P('2160,1780 2160,1860')
-    T(1740,1680,'Vertex Coders LLC · Vertex-IoT-Lab',25,BLU,'start','bold')
-    T(1740,1732,t('* Valor típico de este tipo de módulo. No está medido.','* Typical value for this kind of module. Not measured.'),18)
-    T(1740,1762,t('Los módulos en línea continua se muestran como bloques.','Modules with a solid outline are shown as blocks.'),18)
-    T(1740,1828,t('Fecha: 2026-12-27 · Rev. A','Date: 2026-12-27 · Rev. A'),20);T(2180,1828,t('Hoja 1 de 1 · Labs 1 a 10','Sheet 1 of 1 · Labs 1 to 10'),20)
+    B(1720,1900,880,220,f='#fff');P('1720,1960 2600,1960');P('1720,2040 2600,2040');P('2160,2040 2160,2120')
+    T(1740,1940,'Vertex Coders LLC · Vertex-IoT-Lab',25,BLU,'start','bold')
+    T(1740,1992,t('* Valor típico de este tipo de módulo. No está medido.','* Typical value for this kind of module. Not measured.'),18)
+    T(1740,2022,t('Los módulos en línea continua se muestran como bloques.','Modules with a solid outline are shown as blocks.'),18)
+    T(1740,2088,t('Fecha: 2026-12-28 · Rev. B','Date: 2026-12-28 · Rev. B'),20);T(2180,2088,t('Hoja 1 de 1 · Labs 1 a 11','Sheet 1 of 1 · Labs 1 to 11'),20)
     a('</svg>');return ''.join(s)
-O=str(Path(__file__).resolve().parent.parent/'img')+'/'
+O='/mnt/user-data/outputs/vertex-iot-lab/docs/img/'
 for L,n in(('es','esquema_electrico.es'),('en','schematic.en')):
     v=build(L).encode()
     cairosvg.svg2png(v,write_to=O+n+'.png');cairosvg.svg2pdf(v,write_to=O+n+'.pdf',scale=.45)

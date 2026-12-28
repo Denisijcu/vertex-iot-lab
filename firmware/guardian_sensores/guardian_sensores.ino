@@ -1,5 +1,6 @@
 #include <DHT.h>
 #include <LiquidCrystal.h>
+#include <Servo.h>
 
 #define DHTPIN 2
 #define DHTTYPE DHT11
@@ -9,6 +10,7 @@
 #define LED_G 6
 #define LED_B 7
 #define BOCINA 8
+#define SERVO 10
 #define LUZ A1
 #define SONIDO_AO A2
 #define AGUA A0
@@ -21,6 +23,7 @@
 
 DHT dht(DHTPIN, DHTTYPE);
 LiquidCrystal lcd(30, 31, 32, 33, 34, 35);
+Servo cerradura;
 
 const unsigned long INTERVALO = 2000;
 const unsigned long REBOTE = 50;
@@ -68,16 +71,30 @@ unsigned long ultimaPantalla = 0;
 const int GIRO = 1;
 const bool ESPEJO = false;
 const int BRILLO = 1;
-enum { LETRA_F, CARITA, ALERTA, EQUIS, GOTA, VACIO };
-const byte ICONOS[6][8] = {
+enum { LETRA_F, CARITA, ALERTA, EQUIS, GOTA, VACIO, CANDADO };
+const byte ICONOS[7][8] = {
   {B01111110, B01100000, B01100000, B01111100, B01100000, B01100000, B01100000, B00000000},
   {B00111100, B01000010, B10100101, B10000001, B10100101, B10011001, B01000010, B00111100},
   {B00011000, B00011000, B00011000, B00011000, B00011000, B00000000, B00011000, B00011000},
   {B10000001, B01000010, B00100100, B00011000, B00011000, B00100100, B01000010, B10000001},
   {B00011000, B00011000, B00111100, B01111110, B11111111, B11111111, B01111110, B00111100},
-  {0, 0, 0, 0, 0, 0, 0, 0}
+  {0, 0, 0, 0, 0, 0, 0, 0},
+  {B00111100, B01100110, B01100000, B01100000, B11111111, B11100111, B11100111, B11111111}
 };
 int iconoActual = -1;
+
+const int ANGULO_CERRADA = 10;
+const int ANGULO_ABIERTA = 100;
+const unsigned long PASO_SERVO = 15;
+const unsigned long TIEMPO_ABIERTA = 5000;
+const unsigned long BOTON_LARGO = 1000;
+bool abierta = false;
+bool servoActivo = false;
+int angulo = ANGULO_CERRADA;
+unsigned long ultimoPaso = 0;
+unsigned long momentoAbierta = 0;
+unsigned long inicioPulsacion = 0;
+bool pulsacionUsada = false;
 const unsigned long REPARAR_PANTALLA = 5000;
 unsigned long ultimaReparacion = 0;
 float tempUltima = NAN;
@@ -179,6 +196,8 @@ void mostrarPantalla(int mov) {
   float dist = distanciaMedia();
   if (hayAgua) {
     snprintf(texto, sizeof(texto), "!! HAY AGUA !!");
+  } else if (abierta) {
+    snprintf(texto, sizeof(texto), "PUERTA ABIERTA");
   } else if (dist >= SIN_ECO) {
     snprintf(texto, sizeof(texto), "---cm %s", NOMBRES[estado]);
   } else {
@@ -195,6 +214,57 @@ int clasificarLuz(int valor, int actual) {
   if (valor > corteOscuro) return 0;
   if (valor < corteFuerte) return 2;
   return 1;
+}
+
+void moverA(bool abrir) {
+  if (abrir) momentoAbierta = millis();
+  if (abrir == abierta) return;
+  abierta = abrir;
+  if (!servoActivo) {
+    cerradura.write(angulo);
+    cerradura.attach(SERVO);
+    servoActivo = true;
+  }
+  ultimoPaso = millis();
+  Serial.print("{\"evento\":\"puerta\",\"valor\":\"");
+  Serial.print(abierta ? "abierta" : "cerrada");
+  Serial.println("\"}");
+}
+
+// Mueve el servo de a poquito, sin delay(), y lo suelta al llegar para que no tiemble
+void revisarCerradura() {
+  if (abierta && millis() - momentoAbierta >= TIEMPO_ABIERTA) moverA(false);
+  if (!servoActivo) return;
+
+  int meta = abierta ? ANGULO_ABIERTA : ANGULO_CERRADA;
+  if (angulo == meta) {
+    if (millis() - ultimoPaso >= 400) {
+      cerradura.detach();
+      servoActivo = false;
+    }
+    return;
+  }
+  if (millis() - ultimoPaso < PASO_SERVO) return;
+  ultimoPaso = millis();
+  int paso = constrain(meta - angulo, -2, 2);
+  angulo += paso;
+  cerradura.write(angulo);
+}
+
+// Desde la PC: 'a' abre y 'c' cierra
+void leerOrdenes() {
+  while (Serial.available() > 0) {
+    char orden = Serial.read();
+    if (orden == 'a') moverA(true);
+    if (orden == 'c') moverA(false);
+  }
+}
+
+void avisarBoton() {
+  mostrarEstado();
+  Serial.print("{\"evento\":\"boton\",\"estado\":\"");
+  Serial.print(NOMBRES[estado]);
+  Serial.println("\"}");
 }
 
 void encenderAlarma() {
@@ -251,6 +321,7 @@ void dibujar(int icono) {
 void mostrarIcono() {
   int icono = CARITA;
   if (hayAgua) icono = GOTA;
+  else if (abierta) icono = CANDADO;
   else if (estado == 1) icono = ALERTA;
   else if (estado == 2) icono = EQUIS;
   if (alarma && (millis() / 400) % 2) icono = VACIO;
@@ -285,7 +356,7 @@ void revisarAgua(int valor) {
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("{\"evento\":\"arranque\",\"lab\":10}");
+  Serial.println("{\"evento\":\"arranque\",\"lab\":11}");
   pinMode(PIRPIN, INPUT);
   pinMode(BOTON, INPUT_PULLUP);
   pinMode(LED_R, OUTPUT);
@@ -303,6 +374,9 @@ void setup() {
   digitalWrite(MATRIZ_CS, HIGH);
   iniciarMatriz();
   dibujar(LETRA_F);
+  cerradura.write(angulo);
+  cerradura.attach(SERVO);
+  servoActivo = true;
   dht.begin();
   lcd.begin(16, 2);
   lcd.print("Vertex Guardian");
@@ -324,6 +398,8 @@ void setup() {
 void loop() {
   sonarAlarma();
   mostrarIcono();
+  revisarCerradura();
+  leerOrdenes();
 
   int s = analogRead(SONIDO_AO);
   if (s < sonMin) sonMin = s;
@@ -352,17 +428,24 @@ void loop() {
   if (millis() - ultimoCambio > REBOTE && lectura != botonEstable) {
     botonEstable = lectura;
     if (botonEstable == LOW) {
+      inicioPulsacion = millis();
+      pulsacionUsada = false;
       if (alarma) {
         apagarAlarma();
         estado = 0;
-      } else {
-        estado = (estado + 1) % 3;
+        pulsacionUsada = true;
+        avisarBoton();
       }
-      mostrarEstado();
-      Serial.print("{\"evento\":\"boton\",\"estado\":\"");
-      Serial.print(NOMBRES[estado]);
-      Serial.println("\"}");
+    } else if (!pulsacionUsada) {
+      estado = (estado + 1) % 3;
+      avisarBoton();
     }
+  }
+
+  // Toque corto: cambia el semaforo. Apretado un segundo: abre o cierra la puerta
+  if (botonEstable == LOW && !pulsacionUsada && millis() - inicioPulsacion >= BOTON_LARGO) {
+    pulsacionUsada = true;
+    moverA(!abierta);
   }
 
   int mov = digitalRead(PIRPIN);
@@ -435,7 +518,9 @@ void loop() {
     }
     Serial.print(",\"alarma\":");
     Serial.print(alarma ? 1 : 0);
-    Serial.print(",\"estado\":\"");
+    Serial.print(",\"puerta\":\"");
+    Serial.print(abierta ? "abierta" : "cerrada");
+    Serial.print("\",\"estado\":\"");
     Serial.print(NOMBRES[estado]);
     Serial.println("\"}");
     ruidoMax = 0;

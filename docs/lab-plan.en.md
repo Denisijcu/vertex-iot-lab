@@ -1,6 +1,6 @@
 # IoT Guardian: lab plan
 
-The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm) and 10 (icons) have passed. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
+The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm), 10 (icons) and 11 (lock) have passed. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
 
 ## How each lab runs
 
@@ -21,7 +21,7 @@ The code for each lab is written when you reach it, with the pins already confir
 - **Laser (HW-493):** never point it at eyes or reflective surfaces.
 - **Relay:** low-voltage loads only, up to 12 V. No 110 V in these labs.
 - **RC522 RFID:** power it at 3.3 V, never 5 V.
-- **Servo and motor:** power them from the breadboard supply, not the Mega, with the grounds joined.
+- **Servo and motor:** power them from a separate supply, not the Mega, with the grounds joined.
 - **Heartbeat (HW-502):** a learning toy, not a medical device.
 
 ## Inventory
@@ -60,7 +60,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 | Button | 4 |
 | RGB (red, green, blue) | 5, 6, 7 |
 | Speaker | 8 |
-| Servo | 11 |
+| Servo | 10 |
 | IR receiver | 12 |
 | Encoder (SW, CLK, DT) | 17, 18, 19 |
 | I2C bus: DS1307 and GY-521 | SDA 20, SCL 21 |
@@ -104,7 +104,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 | 8. Display (done) | LCD, 1 kΩ and 220 Ω resistors | Showing data | It shows live temperature and motion |
 | 9. Alarm (done) | Speaker | Tones without `delay()` | It sounds without slowing the readings |
 | 10. Icons (done) | 8x8 matrix | Serial display bus | The icon changes with the state |
-| 11. Lock | Servo, separate supply | Separate power | It opens and closes without resetting the Mega |
+| 11. Lock (done) | Servo, separate supply | Separate power | It opens and closes without resetting the Mega |
 | 12. Fan | Relay, DC motor | Controlling a load | It starts above the set temperature |
 
 ### Level 3: combining sensors
