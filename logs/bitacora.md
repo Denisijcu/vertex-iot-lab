@@ -206,6 +206,7 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - En ese video el Mega todavía tenía la primera versión del código: iconos acostados y sin la línea `arranque` después del RESET [video].
 - Con RESET la sirena se calla, pero vuelve en unos segundos si el sensor sigue mojado [video].
 - Con los iconos puestos, el ruido en calma es de 44 [video]. Sin la matriz era de unos 4. La temperatura también salta más: de 25.6 a 29.4 °C con la alarma sonando [video]. Sospecha: ruido eléctrico en los 5V.
+- Esquema eléctrico completo de los labs 1 a 10, Rev. A, en español e inglés. Sale de las conexiones documentadas en cada lab, no de medir el montaje. Las dos resistencias internas de 10 kΩ, en los módulos del botón y de la luz, son el valor típico, sin medir.
 - **Lab 10 aprobado:** el icono cambia con el estado, carita y X vistas en la placa [foto].
 
 ---

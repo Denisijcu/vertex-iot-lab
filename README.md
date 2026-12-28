@@ -28,6 +28,12 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 
 Cada lab incluye todo lo anterior: el 10 lee los siete sensores, los muestra en la pantalla y la matriz, y suena si hay agua. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
 
+## Esquema eléctrico
+
+![Esquema eléctrico de los labs 1 a 10](docs/img/esquema_electrico.es.png)
+
+También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuentes/esquema.py](docs/fuentes/esquema.py).
+
 ## Conexiones actuales
 
 | Pieza | Pin del Mega |
