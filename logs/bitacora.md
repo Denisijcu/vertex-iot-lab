@@ -21,7 +21,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 6 | Agua | Aprobado, 27-dic-2026 |
 | 7 | Distancia (HC-SR04) | Aprobado, 27-dic-2026 |
 | 8 | Pantalla LCD | Aprobado, 27-dic-2026 |
-| 9 | Alarma (bocina) | Siguiente |
+| 9 | Alarma (bocina) | Aprobado, 27-dic-2026 |
+| 10 | Iconos (matriz 8x8) | Siguiente |
 
 ---
 
@@ -177,8 +178,22 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 
 ---
 
+## [2026-12-27 21:54–22:03 EST] — Lab 9: alarma
+
+- Bocina de PC al pin 8 con 220 Ω en serie; negro a GND. Pitido corto al arrancar y sirena de dos tonos, 1800 y 2400 Hz, cambiando cada 350 ms sin `delay()`.
+- La alarma sube con el agua y se queda sonando hasta que alguien aprieta el botón, aunque el agua ya no esté.
+- Mientras suena no se avisan eventos de sonido, para que no se oiga a sí misma.
+- En la placa: agua en 150 y 197, evento `alarma` en 1 y semáforo en rojo a las 22:03:14 [serial]. Denis confirma que se activa.
+- **No frena las lecturas:** con la alarma activa salieron ocho líneas de estado, una cada 2 segundos [serial].
+- El micrófono pasó de 3 a 9 en calma a un rango de 14 a 19 con la alarma [serial].
+- Con la alarma activa la temperatura varió de 25.5 a 26.9 °C [serial]; antes estaba entre 25.9 y 26.3. Causa sin identificar.
+- **Lab 9 aprobado.** El botón calla la sirena y devuelve el semáforo a verde, confirmado por Denis en la placa.
+
+---
+
 ## Deudas
 
+- [x] Lab 9: el botón calla la sirena y el semáforo vuelve a verde. Confirmado por Denis, 27-dic 22:04.
 - [ ] Reinicio del Mega: ver si se repite sin tocar RESET. Aislar la pata pelada de la resistencia de 220 Ω, que lleva 5V junto a un cable de GND.
 - [ ] Medir `luz_n` de noche con la luz apagada.
 - [x] Lab 6: la alarma baja sola al sacar el sensor [video] y el semáforo volvió a verde después [foto, 21:46]. Fue con el botón, confirmado por Denis.

@@ -8,6 +8,7 @@
 #define LED_R 5
 #define LED_G 6
 #define LED_B 7
+#define BOCINA 8
 #define LUZ A1
 #define SONIDO_AO A2
 #define AGUA A0
@@ -45,6 +46,10 @@ int candidato = 1;
 int veces = 0;
 
 bool hayAgua = false;
+bool alarma = false;
+bool tonoAgudo = false;
+unsigned long ultimoTono = 0;
+const unsigned long CADA_TONO = 350;
 int vecesAgua = 0;
 
 unsigned long ultimaDistancia = 0;
@@ -174,6 +179,26 @@ int clasificarLuz(int valor, int actual) {
   return 1;
 }
 
+void encenderAlarma() {
+  alarma = true;
+  ultimoTono = millis() - CADA_TONO;
+  Serial.println("{\"evento\":\"alarma\",\"valor\":1}");
+}
+
+void apagarAlarma() {
+  alarma = false;
+  noTone(BOCINA);
+  Serial.println("{\"evento\":\"alarma\",\"valor\":0}");
+}
+
+// Alterna dos tonos sin delay(), para que los sensores sigan leyendo
+void sonarAlarma() {
+  if (!alarma || millis() - ultimoTono < CADA_TONO) return;
+  ultimoTono = millis();
+  tonoAgudo = !tonoAgudo;
+  tone(BOCINA, tonoAgudo ? 2400 : 1800);
+}
+
 // Alarma: sube con dos lecturas mojadas seguidas y baja con dos por debajo del corte bajo
 void revisarAgua(int valor) {
   bool cambia = hayAgua ? (valor < AGUA_BAJA) : (valor >= AGUA_ALTA);
@@ -185,6 +210,7 @@ void revisarAgua(int valor) {
   if (hayAgua) {
     estado = 2;
     mostrarEstado();
+    encenderAlarma();
   }
   Serial.print("{\"evento\":\"inundacion\",\"valor\":");
   Serial.print(hayAgua ? 1 : 0);
@@ -198,6 +224,7 @@ void setup() {
   pinMode(LED_R, OUTPUT);
   pinMode(LED_G, OUTPUT);
   pinMode(LED_B, OUTPUT);
+  pinMode(BOCINA, OUTPUT);
   pinMode(AGUA_VCC, OUTPUT);
   digitalWrite(AGUA_VCC, LOW);
   pinMode(TRIG, OUTPUT);
@@ -209,6 +236,7 @@ void setup() {
   lcd.setCursor(0, 1);
   lcd.print("Arrancando...");
 
+  tone(BOCINA, 2000, 150);
   color(255, 0, 0); delay(700);
   color(0, 255, 0); delay(700);
   color(0, 0, 255); delay(700);
@@ -221,6 +249,8 @@ void setup() {
 }
 
 void loop() {
+  sonarAlarma();
+
   int s = analogRead(SONIDO_AO);
   if (s < sonMin) sonMin = s;
   if (s > sonMax) sonMax = s;
@@ -228,7 +258,8 @@ void loop() {
   if (millis() - inicioVentana >= VENTANA) {
     int golpe = sonMax - sonMin;
     if (golpe > ruidoMax) ruidoMax = golpe;
-    if (golpe > UMBRAL_SONIDO && millis() - ultimoSonido > PAUSA_SONIDO) {
+    // Con la alarma sonando no avisa ruidos, porque se oiria a si misma
+    if (!alarma && golpe > UMBRAL_SONIDO && millis() - ultimoSonido > PAUSA_SONIDO) {
       ultimoSonido = millis();
       Serial.print("{\"evento\":\"sonido\",\"nivel\":");
       Serial.print(golpe);
@@ -247,7 +278,12 @@ void loop() {
   if (millis() - ultimoCambio > REBOTE && lectura != botonEstable) {
     botonEstable = lectura;
     if (botonEstable == LOW) {
-      estado = (estado + 1) % 3;
+      if (alarma) {
+        apagarAlarma();
+        estado = 0;
+      } else {
+        estado = (estado + 1) % 3;
+      }
       mostrarEstado();
       Serial.print("{\"evento\":\"boton\",\"estado\":\"");
       Serial.print(NOMBRES[estado]);
@@ -323,6 +359,8 @@ void loop() {
     } else {
       Serial.print(dist, 1);
     }
+    Serial.print(",\"alarma\":");
+    Serial.print(alarma ? 1 : 0);
     Serial.print(",\"estado\":\"");
     Serial.print(NOMBRES[estado]);
     Serial.println("\"}");

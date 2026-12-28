@@ -6,7 +6,7 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 8 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
+> **Estado: en construcción.** Labs 1 al 9 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 
@@ -22,9 +22,10 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 6 | Agua | [06_agua](labs/06_agua/06_agua.ino) | Aprobado |
 | 7 | Distancia (HC-SR04) | [07_distancia](labs/07_distancia/07_distancia.ino) | Aprobado |
 | 8 | Pantalla LCD | [08_pantalla](labs/08_pantalla/08_pantalla.ino) | Aprobado |
-| 9 a 24 | Alarma, cerradura, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
+| 9 | Alarma (bocina) | [09_alarma](labs/09_alarma/09_alarma.ino) | Aprobado |
+| 10 a 24 | Iconos, cerradura, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
 
-Cada lab incluye todo lo anterior: el 8 lee los siete sensores y los muestra en la pantalla. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
+Cada lab incluye todo lo anterior: el 9 lee los siete sensores, los muestra en la pantalla y suena si hay agua. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
 
 ## Conexiones actuales
 
@@ -39,6 +40,7 @@ Cada lab incluye todo lo anterior: el 8 lee los siete sensores y los muestra en 
 | Agua (S) | A0 |
 | Agua (+) | 27, solo al leer |
 | Distancia HC-SR04 (Trig, Echo) | 24, 25 |
+| Bocina | 8, con 220 Ω en serie |
 | Pantalla LCD (RS, E, D4 a D7) | 30, 31, 32 a 35. Contraste fijo: 1 kΩ de V0 a GND |
 
 El 5V y el GND del Mega van a los rieles de la protoboard, y los sensores se alimentan de ahí. La excepción es el de agua, que recibe corriente del pin 27 solo mientras se lee, para que no se corroa. Los gráficos están en [docs/img](docs/img).
@@ -55,7 +57,7 @@ El 5V y el GND del Mega van a los rieles de la protoboard, y los sensores se ali
 Una línea de estado cada 2 segundos:
 
 ```json
-{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"estado":"verde"}
+{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"alarma":0,"estado":"verde"}
 ```
 
 Y un evento en el momento en que algo cambia:
@@ -66,6 +68,7 @@ Y un evento en el momento en que algo cambia:
 {"evento":"luz","nivel":"oscuro"}
 {"evento":"boton","estado":"amarillo"}
 {"evento":"inundacion","valor":1}
+{"evento":"alarma","valor":1}
 {"error":"dht11"}
 ```
 

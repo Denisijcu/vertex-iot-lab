@@ -6,7 +6,7 @@
 
 The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**. In later levels, Python stores and publishes that data, a local model queries it through **MCP**, and a guardrail (**El Portero**) approves or blocks every action on the physical world.
 
-> **Status: work in progress.** Labs 1 to 8 have passed. The Python, MQTT, MCP and AI parts are not written yet.
+> **Status: work in progress.** Labs 1 to 9 have passed. The Python, MQTT, MCP and AI parts are not written yet.
 
 ![Lab 3 circuit](docs/img/lab03_boton_y_rgb.png)
 
@@ -22,9 +22,10 @@ The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**.
 | 6 | Water | [06_agua](labs/06_agua/06_agua.ino) | Passed |
 | 7 | Distance (HC-SR04) | [07_distancia](labs/07_distancia/07_distancia.ino) | Passed |
 | 8 | LCD display | [08_pantalla](labs/08_pantalla/08_pantalla.ino) | Passed |
-| 9 to 24 | Alarm, lock, RFID, Python, MQTT, MCP, AI and WiFi | — | [In the plan](docs/lab-plan.en.md) |
+| 9 | Alarm (speaker) | [09_alarma](labs/09_alarma/09_alarma.ino) | Passed |
+| 10 to 24 | Icons, lock, RFID, Python, MQTT, MCP, AI and WiFi | — | [In the plan](docs/lab-plan.en.md) |
 
-Each lab includes everything before it: Lab 8 reads all seven sensors and shows them on the display. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) is always the latest version.
+Each lab includes everything before it: Lab 9 reads all seven sensors, shows them on the display and sounds an alarm when there is water. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) is always the latest version.
 
 ## Current wiring
 
@@ -39,6 +40,7 @@ Each lab includes everything before it: Lab 8 reads all seven sensors and shows 
 | Water (S) | A0 |
 | Water (+) | 27, only while reading |
 | Distance HC-SR04 (Trig, Echo) | 24, 25 |
+| Speaker | 8, with 220 Ω in series |
 | LCD display (RS, E, D4 to D7) | 30, 31, 32 to 35. Fixed contrast: 1 kΩ from V0 to GND |
 
 The Mega's 5V and GND feed the breadboard rails, and the sensors are powered from there. The exception is the water sensor, which gets power from pin 27 only while it is read, so it does not corrode. The diagrams are in [docs/img](docs/img), labeled in Spanish for now.
@@ -55,7 +57,7 @@ The Mega's 5V and GND feed the breadboard rails, and the sensors are powered fro
 One status line every 2 seconds:
 
 ```json
-{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"estado":"verde"}
+{"temp_c":24.8,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"alarma":0,"estado":"verde"}
 ```
 
 And an event the moment something changes:
@@ -66,6 +68,7 @@ And an event the moment something changes:
 {"evento":"luz","nivel":"oscuro"}
 {"evento":"boton","estado":"amarillo"}
 {"evento":"inundacion","valor":1}
+{"evento":"alarma","valor":1}
 {"error":"dht11"}
 ```
 
@@ -77,6 +80,7 @@ And an event the moment something changes:
 | `ruido` | Sound level: loudest swing in the last 2 seconds |
 | `agua` | Water level reading; `inundacion` is the flood event (1 on, 0 off) |
 | `dist_cm` | Distance in cm; `null` when no echo returns |
+| `alarma` | Siren: 1 sounding, 0 silent. It stays on until the button is pressed |
 | `estado` | Traffic light: `verde`, `amarillo`, `rojo` (green, yellow, red) |
 
 If the DHT11 fails, `temp_c` and `hum` become `null` and the other sensors keep reporting.
