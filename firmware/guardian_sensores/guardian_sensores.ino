@@ -15,6 +15,9 @@
 #define AGUA_VCC 27
 #define TRIG 24
 #define ECHO 25
+#define MATRIZ_DIN 36
+#define MATRIZ_CLK 37
+#define MATRIZ_CS 38
 
 DHT dht(DHTPIN, DHTTYPE);
 LiquidCrystal lcd(30, 31, 32, 33, 34, 35);
@@ -60,6 +63,21 @@ int turno = 0;
 
 const unsigned long CADA_PANTALLA = 250;
 unsigned long ultimaPantalla = 0;
+
+// Si los iconos salen acostados, cambia GIRO: 0, 1, 2 o 3 cuartos de vuelta
+const int GIRO = 1;
+const bool ESPEJO = false;
+const int BRILLO = 1;
+enum { LETRA_F, CARITA, ALERTA, EQUIS, GOTA, VACIO };
+const byte ICONOS[6][8] = {
+  {B01111110, B01100000, B01100000, B01111100, B01100000, B01100000, B01100000, B00000000},
+  {B00111100, B01000010, B10100101, B10000001, B10100101, B10011001, B01000010, B00111100},
+  {B00011000, B00011000, B00011000, B00011000, B00011000, B00000000, B00011000, B00011000},
+  {B10000001, B01000010, B00100100, B00011000, B00011000, B00100100, B01000010, B10000001},
+  {B00011000, B00011000, B00111100, B01111110, B11111111, B11111111, B01111110, B00111100},
+  {0, 0, 0, 0, 0, 0, 0, 0}
+};
+int iconoActual = -1;
 const unsigned long REPARAR_PANTALLA = 5000;
 unsigned long ultimaReparacion = 0;
 float tempUltima = NAN;
@@ -191,6 +209,54 @@ void apagarAlarma() {
   Serial.println("{\"evento\":\"alarma\",\"valor\":0}");
 }
 
+void matrizEnviar(byte registro, byte dato) {
+  digitalWrite(MATRIZ_CS, LOW);
+  shiftOut(MATRIZ_DIN, MATRIZ_CLK, MSBFIRST, registro);
+  shiftOut(MATRIZ_DIN, MATRIZ_CLK, MSBFIRST, dato);
+  digitalWrite(MATRIZ_CS, HIGH);
+}
+
+void iniciarMatriz() {
+  matrizEnviar(0x0F, 0);
+  matrizEnviar(0x09, 0);
+  matrizEnviar(0x0B, 7);
+  matrizEnviar(0x0A, BRILLO);
+  matrizEnviar(0x0C, 1);
+  iconoActual = -1;
+}
+
+bool punto(int icono, int fila, int col) {
+  if (ESPEJO) col = 7 - col;
+  for (int i = 0; i < GIRO; i++) {
+    int f = fila;
+    fila = 7 - col;
+    col = f;
+  }
+  return bitRead(ICONOS[icono][fila], 7 - col);
+}
+
+void dibujar(int icono) {
+  if (icono == iconoActual) return;
+  iconoActual = icono;
+  for (int fila = 0; fila < 8; fila++) {
+    byte linea = 0;
+    for (int col = 0; col < 8; col++) {
+      if (punto(icono, fila, col)) bitSet(linea, 7 - col);
+    }
+    matrizEnviar(fila + 1, linea);
+  }
+}
+
+// El agua manda sobre el semaforo; con la sirena sonando, el icono parpadea
+void mostrarIcono() {
+  int icono = CARITA;
+  if (hayAgua) icono = GOTA;
+  else if (estado == 1) icono = ALERTA;
+  else if (estado == 2) icono = EQUIS;
+  if (alarma && (millis() / 400) % 2) icono = VACIO;
+  dibujar(icono);
+}
+
 // Alterna dos tonos sin delay(), para que los sensores sigan leyendo
 void sonarAlarma() {
   if (!alarma || millis() - ultimoTono < CADA_TONO) return;
@@ -219,6 +285,7 @@ void revisarAgua(int valor) {
 
 void setup() {
   Serial.begin(115200);
+  Serial.println("{\"evento\":\"arranque\",\"lab\":10}");
   pinMode(PIRPIN, INPUT);
   pinMode(BOTON, INPUT_PULLUP);
   pinMode(LED_R, OUTPUT);
@@ -230,6 +297,12 @@ void setup() {
   pinMode(TRIG, OUTPUT);
   pinMode(ECHO, INPUT);
   digitalWrite(TRIG, LOW);
+  pinMode(MATRIZ_DIN, OUTPUT);
+  pinMode(MATRIZ_CLK, OUTPUT);
+  pinMode(MATRIZ_CS, OUTPUT);
+  digitalWrite(MATRIZ_CS, HIGH);
+  iniciarMatriz();
+  dibujar(LETRA_F);
   dht.begin();
   lcd.begin(16, 2);
   lcd.print("Vertex Guardian");
@@ -250,6 +323,7 @@ void setup() {
 
 void loop() {
   sonarAlarma();
+  mostrarIcono();
 
   int s = analogRead(SONIDO_AO);
   if (s < sonMin) sonMin = s;
@@ -370,6 +444,7 @@ void loop() {
   if (millis() - ultimaReparacion >= REPARAR_PANTALLA) {
     ultimaReparacion = millis();
     repararPantalla();
+    iniciarMatriz();
     mostrarPantalla(mov);
   }
 

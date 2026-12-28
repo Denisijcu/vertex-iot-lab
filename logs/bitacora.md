@@ -22,7 +22,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 7 | Distancia (HC-SR04) | Aprobado, 27-dic-2026 |
 | 8 | Pantalla LCD | Aprobado, 27-dic-2026 |
 | 9 | Alarma (bocina) | Aprobado, 27-dic-2026 |
-| 10 | Iconos (matriz 8x8) | Siguiente |
+| 10 | Iconos (matriz 8x8) | Aprobado, 27-dic-2026 |
+| 11 | Cerradura (servo) | Siguiente |
 
 ---
 
@@ -187,13 +188,33 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - **No frena las lecturas:** con la alarma activa salieron ocho líneas de estado, una cada 2 segundos [serial].
 - El micrófono pasó de 3 a 9 en calma a un rango de 14 a 19 con la alarma [serial].
 - Con la alarma activa la temperatura varió de 25.5 a 26.9 °C [serial]; antes estaba entre 25.9 y 26.3. Causa sin identificar.
-- **Lab 9 aprobado.** El botón calla la sirena y devuelve el semáforo a verde, confirmado por Denis en la placa.
+- **Lab 9 aprobado.** El botón del módulo la calla, confirmado por Denis.
+
+---
+
+## [2026-12-27 22:14–22:42 EST] — Lab 10: iconos
+
+- Matriz 8x8 con MAX7219: DIN 36, CLK 37, CS 38. Sin librería: se manda cada fila con `shiftOut()`.
+- Se acabaron los cables hembra. La matriz va parada en una protoboard mini y se conecta solo con macho-macho.
+- Iconos: verde, carita; amarillo, signo de alerta; rojo, X; agua, gota que parpadea con la sirena. El agua manda sobre el semáforo.
+- **Error 1:** la matriz encendió entera, los 64 puntos [foto]. Tenía corriente, pero no obedecía. Funcionó después de revisar cables y volver a subir el código; no se sabe cuál de las dos cosas lo arregló.
+- Se añadió `{"evento":"arranque","lab":10}` al inicio, para saber qué código tiene el Mega y para detectar reinicios.
+- Con la matriz entera encendida, el ruido en calma subió de unos 4 a 33 [serial]. Falta medirlo con los iconos.
+- **Error 2:** la carita salió acostada, con la boca a la derecha [foto]. Se corrigió con `GIRO = 1`. [simulado]; falta verlo en la placa.
+- **Caída de la pantalla:** quedó apagada. Se había salido el GND de la luz de fondo, pata 16 (K) [foto]. Al volver a meterlo, funcionó; confirmado por Denis.
+- Video de Denis, 117 segundos: la gota parpadea con la sirena y sale la X al sacar el sensor [video]. La F del arranque sale acostada, con el trazo largo abajo: es un giro puro, sin espejo, y `GIRO = 1` es la corrección correcta.
+- En ese video el Mega todavía tenía la primera versión del código: iconos acostados y sin la línea `arranque` después del RESET [video].
+- Con RESET la sirena se calla, pero vuelve en unos segundos si el sensor sigue mojado [video].
+- Con los iconos puestos, el ruido en calma es de 44 [video]. Sin la matriz era de unos 4. La temperatura también salta más: de 25.6 a 29.4 °C con la alarma sonando [video]. Sospecha: ruido eléctrico en los 5V.
+- **Lab 10 aprobado:** el icono cambia con el estado, carita y X vistas en la placa [foto].
 
 ---
 
 ## Deudas
 
-- [x] Lab 9: el botón calla la sirena y el semáforo vuelve a verde. Confirmado por Denis, 27-dic 22:04.
+- [ ] Lab 10: subir la versión con `GIRO = 1`, ver los iconos derechos y ver el signo de alerta en la placa.
+- [ ] Ruido eléctrico: el micrófono en calma subió de 4 a 44 con la matriz y la temperatura salta con la sirena. Probar con la fuente aparte en el Lab 11.
+- [x] Lab 9: el botón del módulo (pin 4) calla la sirena. Confirmado por Denis, 27-dic 22:59, después de aclarar que no era el RESET.
 - [ ] Reinicio del Mega: ver si se repite sin tocar RESET. Aislar la pata pelada de la resistencia de 220 Ω, que lleva 5V junto a un cable de GND.
 - [ ] Medir `luz_n` de noche con la luz apagada.
 - [x] Lab 6: la alarma baja sola al sacar el sensor [video] y el semáforo volvió a verde después [foto, 21:46]. Fue con el botón, confirmado por Denis.
