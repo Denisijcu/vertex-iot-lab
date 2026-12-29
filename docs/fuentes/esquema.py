@@ -48,7 +48,7 @@ def build(L):
     def SPK(x,y):
         a(f'<rect x="{x}" y="{y-12}" width="24" height="74" fill="#fff" stroke="#111" stroke-width="3"/><polygon points="{x+24},{y-12} {x+60},{y-42} {x+60},{y+92} {x+24},{y+62}" fill="#fff" stroke="#111" stroke-width="3"/>')
     # titulo
-    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 12','IoT Guardian: electrical schematic, labs 1 to 12'),38,SYM,'start','bold')
+    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 13','IoT Guardian: electrical schematic, labs 1 to 13'),38,SYM,'start','bold')
     T(60,112,t('Alimentación: 5 V por el USB del Mega. El servo, el relé y el motor usan la fuente aparte PS1. Todos los GND están unidos.','Power: 5 V from the Mega USB port. The servo, relay and motor use the separate supply PS1. All GND points are connected together.'),21,GR)
     # MEGA
     MX,MR,MT,MB=1080,1520,180,2280
@@ -86,6 +86,8 @@ def build(L):
     ym=180+4*218;a(f'<circle cx="445" cy="{ym+52}" r="17" fill="#fff" stroke="#111" stroke-width="3"/>');P(f'426,{ym+34} 426,{ym+70}',SYM,4)
     mod(5,'U4',t('Sensor de agua','Water sensor'),t('electrodos','electrodes'),[(60,'+','27',t('(5 V solo al leer)','(5 V only while reading)')),(125,'S','A0','')],vcc=False,gl='–')
     mod(6,'U5','HC-SR04',t('distancia','distance'),[(60,'TRIG','24',''),(125,'ECHO','25','')])
+    mod(7,'U6','DS1307',t('reloj, pila CR1220','clock, CR1220 cell'),[(60,'SDA','20','I2C'),(110,'SCL','21','I2C')])
+    P(f'{X1},1866 {X1+34},1866');NC(X1+34,1866);T(X1-10,1872,'SQW',17,GR,'end')
     # derecha: RGB
     BX,BR=1920,2280
     B(BX,190,BR-BX,250,True);T(BX+14,425,t('D1  LED RGB HW-478, cátodo común','D1  RGB HW-478, common cathode'),16,BLU,'start','bold')
@@ -153,7 +155,7 @@ def build(L):
     T(1740,2270,'Vertex Coders LLC · Vertex-IoT-Lab',25,BLU,'start','bold')
     T(1740,2322,t('* Valor típico de este tipo de módulo. No está medido.','* Typical value for this kind of module. Not measured.'),18)
     T(1740,2352,t('Los módulos en línea continua se muestran como bloques.','Modules with a solid outline are shown as blocks.'),18)
-    T(1740,2418,t('Fecha: 2026-12-29 · Rev. C','Date: 2026-12-29 · Rev. C'),20);T(2180,2418,t('Hoja 1 de 1 · Labs 1 a 12','Sheet 1 of 1 · Labs 1 to 12'),20)
+    T(1740,2418,t('Fecha: 2026-12-29 · Rev. D','Date: 2026-12-29 · Rev. D'),20);T(2180,2418,t('Hoja 1 de 1 · Labs 1 a 13','Sheet 1 of 1 · Labs 1 to 13'),20)
     a('</svg>');return ''.join(s)
 O='/mnt/user-data/outputs/vertex-iot-lab/docs/img/'
 for L,n in(('es','esquema_electrico.es'),('en','schematic.en')):

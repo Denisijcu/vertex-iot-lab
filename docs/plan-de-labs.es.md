@@ -113,7 +113,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 
 | Lab | Piezas | Se aprende | Aprobado cuando |
 | --- | --- | --- | --- |
-| 13. Hora exacta | DS1307 | Bus I2C | Conserva la hora sin corriente |
+| 13. Hora exacta (falta la pila) | DS1307 | Bus I2C | Conserva la hora sin corriente |
 | 14. Tarjetas | RC522 | Bus SPI y niveles de 3.3 V | Reconoce la tuya y rechaza otra |
 | 15. Doble factor | RFID, teclado, servo | Máquina de estados | Solo abre con tarjeta y clave |
 | 16. Puerta y sabotaje | Reed, GY-521 | Detectar manipulación | Avisa al abrir y al mover la caja |

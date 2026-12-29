@@ -1,6 +1,8 @@
 #include <DHT.h>
 #include <LiquidCrystal.h>
 #include <Servo.h>
+#include <Wire.h>
+#include <EEPROM.h>
 
 #define DHTPIN 2
 #define DHTTYPE DHT11
@@ -112,6 +114,19 @@ bool ventilador = false;
 bool enPrueba = false;
 unsigned long inicioPrueba = 0;
 unsigned long ultimoRele = 0;
+
+
+// Reloj DS1307: SDA al pin 20 y SCL al 21
+const byte RELOJ = 0x68;
+const char COMPILADO[] = __DATE__ " " __TIME__;
+const int SEGUNDOS_SUBIDA = 12;
+struct Fecha { int anio; byte mes, dia, hora, minuto, segundo; };
+Fecha ahora;
+bool hayHora = false;
+int avisoReloj = 0;
+unsigned long ultimoReloj = 0;
+char ordenHora[21];
+int letrasHora = -1;
 
 const unsigned long REPARAR_PANTALLA = 5000;
 unsigned long ultimaReparacion = 0;
@@ -233,6 +248,113 @@ void cambiarUmbral(float cuanto) {
   Serial.println("}");
 }
 
+byte aBcd(byte n) { return (n / 10) * 16 + n % 10; }
+byte deBcd(byte n) { return (n / 16) * 10 + n % 16; }
+
+byte diasDelMes(int anio, byte mes) {
+  if (mes == 2) return (anio % 4 == 0) ? 29 : 28;
+  if (mes == 4 || mes == 6 || mes == 9 || mes == 11) return 30;
+  return 31;
+}
+
+bool fechaValida(const Fecha& f) {
+  return f.anio >= 2025 && f.anio <= 2099 && f.mes >= 1 && f.mes <= 12 &&
+         f.dia >= 1 && f.dia <= diasDelMes(f.anio, f.mes) &&
+         f.hora < 24 && f.minuto < 60 && f.segundo < 60;
+}
+
+// Devuelve 1 si hay hora, 2 si el reloj contesta pero la perdio, 3 si no contesta
+int leerReloj(Fecha& f) {
+  Wire.beginTransmission(RELOJ);
+  Wire.write((byte)0);
+  if (Wire.endTransmission() != 0) return 3;
+  if (Wire.requestFrom(RELOJ, (byte)7) != 7) return 3;
+  byte seg = Wire.read();
+  f.minuto = deBcd(Wire.read() & 0x7F);
+  f.hora = deBcd(Wire.read() & 0x3F);
+  Wire.read();
+  f.dia = deBcd(Wire.read() & 0x3F);
+  f.mes = deBcd(Wire.read() & 0x1F);
+  f.anio = 2000 + deBcd(Wire.read());
+  f.segundo = deBcd(seg & 0x7F);
+  // El bit 7 de los segundos dice que el reloj esta parado
+  if ((seg & 0x80) || !fechaValida(f)) return 2;
+  return 1;
+}
+
+bool ponerReloj(const Fecha& f) {
+  Wire.beginTransmission(RELOJ);
+  Wire.write((byte)0);
+  Wire.write(aBcd(f.segundo));
+  Wire.write(aBcd(f.minuto));
+  Wire.write(aBcd(f.hora));
+  Wire.write((byte)1);
+  Wire.write(aBcd(f.dia));
+  Wire.write(aBcd(f.mes));
+  Wire.write(aBcd(f.anio - 2000));
+  return Wire.endTransmission() == 0;
+}
+
+void imprimirHora(const Fecha& f) {
+  char texto[24];
+  snprintf(texto, sizeof(texto), "%04d-%02d-%02dT%02d:%02d:%02d",
+           f.anio, f.mes, f.dia, f.hora, f.minuto, f.segundo);
+  Serial.print(texto);
+}
+
+void avisarReloj(const char* valor) {
+  Serial.print("{\"evento\":\"reloj\",\"valor\":\"");
+  Serial.print(valor);
+  Serial.println("\"}");
+}
+
+// La fecha en que la PC compilo este programa: "Dec 29 2026 10:05:30"
+Fecha fechaCompilado() {
+  const char* meses = "JanFebMarAprMayJunJulAugSepOctNovDec";
+  Fecha f;
+  f.mes = 1;
+  for (int i = 0; i < 12; i++) {
+    if (strncmp(COMPILADO, meses + i * 3, 3) == 0) f.mes = i + 1;
+  }
+  f.dia = atoi(COMPILADO + 4);
+  f.anio = atoi(COMPILADO + 7);
+  f.hora = atoi(COMPILADO + 12);
+  f.minuto = atoi(COMPILADO + 15);
+  // Se le suma lo que tarda en subir, sin pasarse del minuto 59
+  int seg = atoi(COMPILADO + 18) + SEGUNDOS_SUBIDA;
+  if (seg >= 60 && f.minuto < 59) { f.minuto++; seg -= 60; }
+  f.segundo = min(seg, 59);
+  return f;
+}
+
+// Con un programa recien subido, pone la hora de la PC. En los demas arranques
+// no toca el reloj: si perdio la hora, lo dice, porque la pila no esta sirviendo.
+void iniciarReloj() {
+  Wire.begin();
+  Wire.setWireTimeout(3000, true);
+  unsigned long huella = 5381;
+  for (const char* p = COMPILADO; *p; p++) huella = huella * 33 + *p;
+  unsigned long guardada = 0;
+  EEPROM.get(0, guardada);
+  if (guardada != huella && ponerReloj(fechaCompilado())) {
+    EEPROM.put(0, huella);
+    avisarReloj("puesto_en_hora");
+  }
+}
+
+// Lee la hora dos veces por segundo. Si algo falla, avisa una vez y los demas siguen
+void revisarReloj() {
+  if (millis() - ultimoReloj < 500) return;
+  ultimoReloj = millis();
+  int resultado = leerReloj(ahora);
+  hayHora = (resultado == 1);
+  if (resultado == avisoReloj) return;
+  avisoReloj = resultado;
+  if (resultado == 1) avisarReloj("bien");
+  if (resultado == 2) avisarReloj("perdio_la_hora");
+  if (resultado == 3) Serial.println("{\"error\":\"reloj\"}");
+}
+
 // Escribe una fila de 16 letras, solo si cambio, para que la pantalla no parpadee
 void escribirFila(int fila, const char* texto, char* anterior) {
   char nueva[17];
@@ -270,6 +392,10 @@ void mostrarPantalla(int mov) {
     snprintf(texto, sizeof(texto), "PUERTA ABIERTA");
   } else if (ventilador) {
     snprintf(texto, sizeof(texto), "VENTILADOR ON");
+  } else if (hayHora && (millis() / 4000) % 2) {
+    // Cuatro segundos la distancia y cuatro la hora
+    snprintf(texto, sizeof(texto), "%02d/%02d  %02d:%02d:%02d",
+             ahora.dia, ahora.mes, ahora.hora, ahora.minuto, ahora.segundo);
   } else if (dist >= SIN_ECO) {
     snprintf(texto, sizeof(texto), "---cm %s", NOMBRES[estado]);
   } else {
@@ -323,11 +449,36 @@ void revisarCerradura() {
   cerradura.write(angulo);
 }
 
+// Orden completa: T2026-12-29 10:05:30
+void ponerHoraEscrita() {
+  int a, m, d, h, mi, sg;
+  Fecha f;
+  bool bien = sscanf(ordenHora, "%d-%d-%d %d:%d:%d", &a, &m, &d, &h, &mi, &sg) == 6;
+  if (bien) {
+    bien = m > 0 && m < 13 && d > 0 && d < 32 && h >= 0 && h < 24 && mi >= 0 && mi < 60 && sg >= 0 && sg < 60;
+    f.anio = a; f.mes = m; f.dia = d; f.hora = h; f.minuto = mi; f.segundo = sg;
+  }
+  if (bien && fechaValida(f) && ponerReloj(f)) avisarReloj("puesto_en_hora");
+  else avisarReloj("orden_mala");
+}
+
 // Desde la PC: 'a' abre, 'c' cierra, 'v' prueba el ventilador 5 segundos,
-// '+' y '-' suben y bajan medio grado la temperatura de arranque
+// '+' y '-' suben y bajan medio grado la temperatura de arranque,
+// y T2026-12-29 10:05:30 pone el reloj en hora
 void leerOrdenes() {
   while (Serial.available() > 0) {
     char orden = Serial.read();
+    if (letrasHora >= 0) {
+      bool fin = (orden == '\n' || orden == '\r');
+      if (!fin && letrasHora < 20) ordenHora[letrasHora++] = orden;
+      if (fin) {
+        ordenHora[letrasHora] = 0;
+        letrasHora = -1;
+        ponerHoraEscrita();
+      }
+      continue;
+    }
+    if (orden == 'T') { letrasHora = 0; continue; }
     if (orden == 'a') moverA(true);
     if (orden == 'c') moverA(false);
     if (orden == 'v') {
@@ -438,7 +589,7 @@ void setup() {
   digitalWrite(RELE, !RELE_ENCENDIDO);
   pinMode(RELE, OUTPUT);
   Serial.begin(115200);
-  Serial.println("{\"evento\":\"arranque\",\"lab\":12}");
+  Serial.println("{\"evento\":\"arranque\",\"lab\":13}");
   pinMode(PIRPIN, INPUT);
   pinMode(BOTON, INPUT_PULLUP);
   pinMode(LED_R, OUTPUT);
@@ -460,6 +611,7 @@ void setup() {
   cerradura.attach(SERVO);
   servoActivo = true;
   dht.begin();
+  iniciarReloj();
   lcd.begin(16, 2);
   lcd.print("Vertex Guardian");
   lcd.setCursor(0, 1);
@@ -483,6 +635,7 @@ void loop() {
   revisarCerradura();
   leerOrdenes();
   revisarVentilador();
+  revisarReloj();
 
   int s = analogRead(SONIDO_AO);
   if (s < sonMin) sonMin = s;
@@ -586,7 +739,15 @@ void loop() {
     float dist = distanciaMedia();
     float promedio = tempPromedio();
 
-    Serial.print("{\"temp_c\":");
+    Serial.print("{\"hora\":");
+    if (hayHora) {
+      Serial.print("\"");
+      imprimirHora(ahora);
+      Serial.print("\"");
+    } else {
+      Serial.print("null");
+    }
+    Serial.print(",\"temp_c\":");
     if (falla) Serial.print("null"); else Serial.print(t, 1);
     Serial.print(",\"temp_prom\":");
     if (isnan(promedio)) Serial.print("null"); else Serial.print(promedio, 1);

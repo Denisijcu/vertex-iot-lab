@@ -111,7 +111,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 
 | Lab | Parts | What you learn | Passes when |
 | --- | --- | --- | --- |
-| 13. Exact time | DS1307 | I2C bus | It keeps time without power |
+| 13. Exact time (battery test to do) | DS1307 | I2C bus | It keeps time without power |
 | 14. Cards | RC522 | SPI bus and 3.3 V levels | It accepts yours and rejects another |
 | 15. Two factors | RFID, keypad, servo | State machine | It opens only with card and code |
 | 16. Door and tampering | Reed, GY-521 | Detecting tampering | It reports an open door and a moved box |

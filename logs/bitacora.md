@@ -25,7 +25,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 10 | Iconos (matriz 8x8) | Aprobado, 27-dic-2026 |
 | 11 | Cerradura (servo) | Aprobado, 28-dic-2026 |
 | 12 | Ventilador (relé y motor) | Aprobado, 29-dic-2026 |
-| 13 | Hora exacta (DS1307) | Siguiente |
+| 13 | Hora exacta (DS1307) | Funciona, 29-dic-2026; falta probar la pila |
+| 14 | Tarjetas (RC522) | Siguiente |
 
 ---
 
@@ -257,10 +258,21 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - Con el ventilador encendido, el agua sube hasta 67 estando seca y el ruido hasta 189 [serial]. No llega a los cortes de 100 y 200, pero queda cerca.
 - **Lab 12 aprobado:** arranca al pasar la temperatura fijada.
 
+## [2026-12-29 09:55–10:21 EST] — Lab 13: reloj
+
+- Módulo ELEGOO DS1307 V03, con pila CR1220. SDA al 20, SCL al 21, VCC al 5V del Mega. SQW no se usa. Va parado en la protoboard transparente [foto].
+- Sin librería nueva: se lee con `Wire`. Lleva un límite de 3 ms, para que un cable suelto no trabe al Mega. [simulado]
+- Cada línea sale con su hora, y la pantalla se turna entre la distancia y la hora.
+- **Error de Claude:** el reloj salió 2 minutos y 54 segundos atrás [serial]. Lo vio Denis. El código usa la hora en que se compiló el programa, con 12 segundos de margen, y pasó mucho más.
+- Denis lo puso en hora desde el monitor y quedó 15 segundos atrás [serial].
+- **Falta la prueba de aprobado:** desconectar el USB un minuto y ver si conserva la hora. Denis decidió seguir sin hacerla.
+- Esquema eléctrico, Rev. D: se añade el reloj.
+
 ---
 
 ## Deudas
 
+- [ ] Lab 13: probar la pila. Basta con mirar la hora la próxima vez que se desconecte el USB, antes de subir otro código.
 - [x] Lab 12: el ventilador gira y la pantalla volvió. Confirmado por Denis, 29-dic 09:33. Falta anotar los amperes y qué cable era.
 - [ ] Ver si el error `dht11` se repite cada vez que arranca el motor.
 - [ ] Conseguir cables hembra-macho y fijar las piezas a una tabla, para que no se suelten.
