@@ -24,7 +24,7 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 9 | Alarma (bocina) | Aprobado, 27-dic-2026 |
 | 10 | Iconos (matriz 8x8) | Aprobado, 27-dic-2026 |
 | 11 | Cerradura (servo) | Aprobado, 28-dic-2026 |
-| 12 | Ventilador (relé y motor) | Cerrado con un pendiente, 29-dic-2026 |
+| 12 | Ventilador (relé y motor) | Aprobado, 29-dic-2026 |
 | 13 | Hora exacta (DS1307) | Siguiente |
 
 ---
@@ -239,14 +239,30 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - **La pantalla dejó de escribir** a las 00:06: luz encendida y cuadritos en las dos filas [foto]. Sospecha: el cable D4 (fila 11, pin 32) se corrió al mover los demás. Sin confirmar.
 - Entre las 23:22 y las 23:38 el ruido bajó de unos 85 a 25 y el agua de unos 28 a 8 [serial]. No se sabe qué cable se movió.
 - 00:25 a 00:27: segundo intento de Denis, sin resultado. Los sensores siguen bien y con las lecturas más limpias del día: ruido 24 a 33 (un pico de 78), agua 0 a 4 y temperatura 24.1 a 26.5 °C [serial]. Dos líneas `arranque` a las 00:27:31, sin saber si fue RESET o una subida.
+- Esquema eléctrico, Rev. C: se añaden el relé y el motor. Muestra la conexión del plan, con el relé alimentado por la fuente aparte. En la foto de las 23:41 el relé parecía tomar los 5 V del Mega; hay que cambiarlo al volver a montar.
 - **Decisión de Denis:** primero, parar aquí por falta de recursos. Después, a las 00:31, dar el lab por bueno: el código, el motor y el disparo del relé funcionan por separado. Falta ver el ventilador girar a través del relé.
+
+## [2026-12-29 09:31–09:33 EST] — Lab 12: funciona todo
+
+- Denis lo volvió a revisar por la mañana y confirma que funciona todo. Falta anotar qué lo arregló.
+- `v` enciende el ventilador a las 09:33:10 y se apaga solo a los 5.0 s [serial].
+- El arranque solo por temperatura se vio la noche anterior, a las 23:39:22, con el umbral en 25.5 °C [serial].
+- El sensor de agua marca 210 a 222 mojado y la inundación se quita al bajar a 11 [serial].
+- Un error `dht11` 1.5 s después de encender el ventilador; la lectura siguiente ya salió bien [serial]. Puede ser ruido del motor o casualidad.
+- El ruido en calma volvió a subir: de 39 a 125 [serial]. A las 00:26 estaba en 24.
+- La pantalla volvió a escribir: `24.5C 59% MOV NO` y `9.6cm verde`, con la carita en la matriz [foto, 09:34].
+- El relé quedó parado en una cuarta protoboard, la transparente, y el motor va levantado, con la hélice libre [foto].
+- Arranque solo por temperatura: a las 09:39:30 el umbral baja a 22.5 °C con el promedio en 24.5, y `ventilador` pasa a 1. Sigue encendido más de 35 segundos, sin reinicio y sin error `dht11` [serial].
+- Al subir el umbral con `++++`, el ventilador se apagó. Confirmado por Denis, 09:41.
+- Con el ventilador encendido, el agua sube hasta 67 estando seca y el ruido hasta 189 [serial]. No llega a los cortes de 100 y 200, pero queda cerca.
+- **Lab 12 aprobado:** arranca al pasar la temperatura fijada.
 
 ---
 
 ## Deudas
 
-- [ ] Lab 12: ver el motor girar a través del relé. Apretar los tornillos y probar el contacto de la otra punta (NC), donde debe girar con el relé en reposo. Anotar los amperes.
-- [ ] Pantalla: volver a meter D4 en la fila 11 y revisar RS, RW, E y D5 a D7.
+- [x] Lab 12: el ventilador gira y la pantalla volvió. Confirmado por Denis, 29-dic 09:33. Falta anotar los amperes y qué cable era.
+- [ ] Ver si el error `dht11` se repite cada vez que arranca el motor.
 - [ ] Conseguir cables hembra-macho y fijar las piezas a una tabla, para que no se suelten.
 - [ ] Pin 11 del Mega: tiene una punta de cable partida dentro. No usarlo hasta sacarla, con todo desconectado.
 - [ ] Alarma de agua: ver qué la disparó el 28-dic con el sensor en valores bajos.

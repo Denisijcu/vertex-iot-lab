@@ -1,6 +1,6 @@
 # IoT Guardian: lab plan
 
-The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm), 10 (icons) and 11 (lock) have passed. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
+The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm), 10 (icons), 11 (lock) and 12 (fan) have passed. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
 
 ## How each lab runs
 
@@ -105,7 +105,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 | 9. Alarm (done) | Speaker | Tones without `delay()` | It sounds without slowing the readings |
 | 10. Icons (done) | 8x8 matrix | Serial display bus | The icon changes with the state |
 | 11. Lock (done) | Servo, separate supply | Separate power | It opens and closes without resetting the Mega |
-| 12. Fan (open item) | Relay, DC motor | Controlling a load | It starts above the set temperature |
+| 12. Fan (done) | Relay, DC motor | Controlling a load | It starts above the set temperature |
 
 ### Level 3: combining sensors
 

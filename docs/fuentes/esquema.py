@@ -3,7 +3,7 @@ def build(L):
     es=L=='es'; t=lambda a,b:a if es else b
     s=[];a=s.append
     NET,SYM,RED,BLU,GR='#0a7a3b','#111','#c41e1e','#1d4e89','#666'
-    W_,H_=2640,2160
+    W_,H_=2640,2490
     a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W_}" height="{H_}"><rect width="{W_}" height="{H_}" fill="#fff"/><rect x="20" y="20" width="{W_-40}" height="{H_-40}" fill="none" stroke="#111" stroke-width="3"/>')
     def T(x,y,tx,sz=20,c=SYM,an='start',w='normal'):a(f'<text x="{x}" y="{y}" font-family="DejaVu Sans" font-size="{sz}" fill="{c}" text-anchor="{an}" font-weight="{w}">{tx}</text>')
     def P(pts,c=SYM,w=3):a(f'<polyline points="{pts}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"/>')
@@ -15,6 +15,10 @@ def build(L):
         for k,h in enumerate((20,13,6)):P(f'{x-h},{y+16+k*8} {x+h},{y+16+k*8}')
     def V5(x,y):
         P(f'{x},{y} {x},{y-20}',RED);P(f'{x-15},{y-20} {x+15},{y-20}',RED,4);T(x,y-27,'+5V',17,RED,'middle','bold')
+    def VX(x,y):
+        P(f'{x},{y} {x},{y-20}',RED);a(f'<polygon points="{x-13},{y-20} {x+13},{y-20} {x},{y-36}" fill="{RED}"/>');T(x,y-43,'+5V PS1',16,RED,'middle','bold')
+    def MOT(x,y,r=38):
+        a(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="#111" stroke-width="3"/>');T(x,y+r*.3,'M',r*.85,SYM,'middle','bold')
     def NC(x,y):
         P(f'{x-8},{y-8} {x+8},{y+8}',RED);P(f'{x-8},{y+8} {x+8},{y-8}',RED)
     def RH(x,y,ref,val,l=110,c=SYM):
@@ -44,10 +48,10 @@ def build(L):
     def SPK(x,y):
         a(f'<rect x="{x}" y="{y-12}" width="24" height="74" fill="#fff" stroke="#111" stroke-width="3"/><polygon points="{x+24},{y-12} {x+60},{y-42} {x+60},{y+92} {x+24},{y+62}" fill="#fff" stroke="#111" stroke-width="3"/>')
     # titulo
-    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 11','IoT Guardian: electrical schematic, labs 1 to 11'),38,SYM,'start','bold')
-    T(60,112,t('Alimentación: 5 V por el USB del Mega. El servo tiene su propia fuente. Todos los GND están unidos.','Power: 5 V from the Mega USB port. The servo has its own supply. All GND points are connected together.'),21,GR)
+    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 12','IoT Guardian: electrical schematic, labs 1 to 12'),38,SYM,'start','bold')
+    T(60,112,t('Alimentación: 5 V por el USB del Mega. El servo, el relé y el motor usan la fuente aparte PS1. Todos los GND están unidos.','Power: 5 V from the Mega USB port. The servo, relay and motor use the separate supply PS1. All GND points are connected together.'),21,GR)
     # MEGA
-    MX,MR,MT,MB=1080,1520,180,1950
+    MX,MR,MT,MB=1080,1520,180,2280
     B(MX,MT,MR-MX,MB-MT,f='#eef4fb')
     T(1300,900,'U1',34,BLU,'middle','bold');T(1300,945,'ELEGOO',28,BLU,'middle','bold');T(1300,982,'MEGA 2560 R3',28,BLU,'middle','bold');T(1300,1015,'ATmega2560',20,GR,'middle')
     N(f'1220,{MT} 1220,{MT-12}');V5(1220,MT-12);T(1220,MT+30,'5V',20,SYM,'middle','bold')
@@ -113,11 +117,26 @@ def build(L):
     B(BX,1640,BR-BX,200);T(2080,1730,'M1',26,BLU,'middle','bold');T(2080,1760,'Servo SG90',21,SYM,'middle','bold');T(2080,1785,t('cerradura','lock'),16,GR,'middle')
     pr(1690,'10');N(f'{MR},1690 {BX},1690');T(BX+10,1696,t('S naranja','S orange'),17)
     rp(1690,t('V+ rojo','V+ red'));rp(1800,t('GND marrón','GND brown'))
-    P(f'{BR},1690 2430,1690',RED);T(2355,1680,'5 V',17,RED,'middle','bold');N(f'{BR},1800 2430,1800');dot(2355,1800);GND(2355,1800)
+    P(f'{BR},1690 2430,1690',RED);T(2355,1680,'+5V PS1',17,RED,'middle','bold');N(f'{BR},1800 2430,1800');dot(2355,1800);GND(2355,1800)
     B(2430,1640,170,200);T(2515,1735,'PS1',24,BLU,'middle','bold');T(2515,1762,t('Fuente aparte','Own supply'),17,SYM,'middle','bold');T(2515,1785,'5.00 V / 1 A',16,GR,'middle');T(2440,1698,'+',24,RED,'start','bold');T(2440,1808,'–',24,SYM,'start','bold')
     T(2600,1870,t('El + de PS1 no se une al +5V del Mega.','PS1 + is not joined to the Mega +5V.'),17,RED,'end')
+    # rele y motor
+    B(BX,1910,BR-BX,260,True)
+    pr(1950,'26');N(f'{MR},1950 {BX},1950');P(f'{BX},1950 1990,1950');T(BX+10,1942,'S',17)
+    N(f'1850,2070 {BX},2070');VX(1850,2070);P(f'{BX},2070 2030,2070 2030,2052');T(BX+10,2062,'+',18)
+    N(f'1850,2130 {BX},2130');GND(1850,2130);P(f'{BX},2130 2092,2130 2092,1950 2070,1950');T(BX+10,2122,'–',18)
+    a('<rect x="1990" y="1928" width="80" height="44" fill="#fff" stroke="#111" stroke-width="2.5"/>');T(2030,1955,t('driver','driver'),15,GR,'middle')
+    P('2030,1972 2030,2008');a('<rect x="2002" y="2008" width="56" height="44" fill="#fff" stroke="#111" stroke-width="3"/>');P('2002,2052 2058,2008')
+    a('<line x1="2058" y1="2030" x2="2184" y2="2052" stroke="#111" stroke-width="2" stroke-dasharray="7 6"/>')
+    P(f'{BR},1950 2146,1950 2146,1985');P(f'{BR},2100 2146,2100 2146,2080');P(f'{BR},2030 2220,2030');P('2220,2030 2153,2072',SYM,4)
+    for x,y in((2146,1990),(2146,2075),(2220,2030)):a(f'<circle cx="{x}" cy="{y}" r="5.5" fill="#fff" stroke="#111" stroke-width="2.5"/>')
+    for y,n in((1950,'NO'),(2030,'COM'),(2100,'NC')):T(BR-8,y-8,n,15,SYM,'end')
+    T(2100,2158,t('K1 Relé HW-482','K1 Relay HW-482'),18,BLU,'middle','bold')
+    P(f'{BR},2030 2350,2030',RED);VX(2350,2030);N(f'{BR},2100 2312,2100');NC(2312,2100)
+    N(f'{BR},1950 2470,1950 2470,1992');MOT(2470,2030);N('2470,2068 2470,2100');GND(2470,2100)
+    T(2520,2015,'M2',26,BLU,'start','bold');T(2520,2042,t('Motor','Motor'),19,SYM,'start','bold');T(2520,2064,t('ventilador','fan'),16,GR)
     # leyenda
-    ly=2060;T(60,1998,t('Símbolos','Symbols'),22,SYM,'start','bold')
+    ly=2390;T(60,2328,t('Símbolos','Symbols'),22,SYM,'start','bold')
     RH(70,ly,'','',90);T(115,ly+48,t('resistencia','resistor'),17,SYM,'middle')
     RV(290,ly-36,72,'',True);T(290,ly+60,t('fotorresistencia','photoresistor'),17,SYM,'middle')
     P(f'420,{ly} 450,{ly}');LED(450,ly,'#fff');P(f'477,{ly} 507,{ly}');T(463,ly+48,'LED',17,SYM,'middle')
@@ -128,12 +147,13 @@ def build(L):
     NC(1210,ly);T(1210,ly+48,t('sin conectar','not connected'),17,SYM,'middle')
     dot(1345,ly);N(f'1315,{ly} 1375,{ly}');N(f'1345,{ly} 1345,{ly+22}');T(1345,ly+48,t('unión','junction'),17,SYM,'middle')
     a(f'<rect x="1440" y="{ly-25}" width="90" height="50" fill="none" stroke="#111" stroke-width="3" stroke-dasharray="10 7"/>');T(1485,ly+48,t('módulo por dentro','inside a module'),17,SYM,'middle')
+    MOT(1630,ly,26);T(1630,ly+48,'motor',17,SYM,'middle')
     # cajetin
-    B(1720,1900,880,220,f='#fff');P('1720,1960 2600,1960');P('1720,2040 2600,2040');P('2160,2040 2160,2120')
-    T(1740,1940,'Vertex Coders LLC · Vertex-IoT-Lab',25,BLU,'start','bold')
-    T(1740,1992,t('* Valor típico de este tipo de módulo. No está medido.','* Typical value for this kind of module. Not measured.'),18)
-    T(1740,2022,t('Los módulos en línea continua se muestran como bloques.','Modules with a solid outline are shown as blocks.'),18)
-    T(1740,2088,t('Fecha: 2026-12-28 · Rev. B','Date: 2026-12-28 · Rev. B'),20);T(2180,2088,t('Hoja 1 de 1 · Labs 1 a 11','Sheet 1 of 1 · Labs 1 to 11'),20)
+    B(1720,2230,880,220,f='#fff');P('1720,2290 2600,2290');P('1720,2370 2600,2370');P('2160,2370 2160,2450')
+    T(1740,2270,'Vertex Coders LLC · Vertex-IoT-Lab',25,BLU,'start','bold')
+    T(1740,2322,t('* Valor típico de este tipo de módulo. No está medido.','* Typical value for this kind of module. Not measured.'),18)
+    T(1740,2352,t('Los módulos en línea continua se muestran como bloques.','Modules with a solid outline are shown as blocks.'),18)
+    T(1740,2418,t('Fecha: 2026-12-29 · Rev. C','Date: 2026-12-29 · Rev. C'),20);T(2180,2418,t('Hoja 1 de 1 · Labs 1 a 12','Sheet 1 of 1 · Labs 1 to 12'),20)
     a('</svg>');return ''.join(s)
 O='/mnt/user-data/outputs/vertex-iot-lab/docs/img/'
 for L,n in(('es','esquema_electrico.es'),('en','schematic.en')):

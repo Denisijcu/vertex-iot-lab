@@ -6,7 +6,7 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 11 aprobados; el 12, cerrado con un pendiente. La parte de Python, MQTT, MCP e IA todavía no está escrita.
+> **Estado: en construcción.** Labs 1 al 12 aprobados. La parte de Python, MQTT, MCP e IA todavía no está escrita.
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 
@@ -25,14 +25,14 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 9 | Alarma (bocina) | [09_alarma](labs/09_alarma/09_alarma.ino) | Aprobado |
 | 10 | Iconos (matriz 8x8) | [10_iconos](labs/10_iconos/10_iconos.ino) | Aprobado |
 | 11 | Cerradura (servo) | [11_cerradura](labs/11_cerradura/11_cerradura.ino) | Aprobado |
-| 12 | Ventilador (relé y motor) | [12_ventilador](labs/12_ventilador/12_ventilador.ino) | Con pendiente: falta ver el motor girar a través del relé |
+| 12 | Ventilador (relé y motor) | [12_ventilador](labs/12_ventilador/12_ventilador.ino) | Aprobado |
 | 13 a 24 | Reloj, RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
 
 Cada lab incluye todo lo anterior: el 12 lee los siete sensores, los muestra en la pantalla y la matriz, suena si hay agua, mueve la cerradura y manda el relé del ventilador. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
 
 ## Esquema eléctrico
 
-![Esquema eléctrico de los labs 1 a 11](docs/img/esquema_electrico.es.png)
+![Esquema eléctrico de los labs 1 a 12](docs/img/esquema_electrico.es.png)
 
 También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuentes/esquema.py](docs/fuentes/esquema.py).
 
