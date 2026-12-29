@@ -107,7 +107,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 | 9. Alarma (hecho) | Bocina | Tonos sin `delay()` | Suena sin frenar las lecturas |
 | 10. Iconos (hecho) | Matriz 8x8 | Bus serial de pantalla | Cambia de icono según el estado |
 | 11. Cerradura (hecho) | Servo, fuente aparte | Alimentación separada | Abre y cierra sin reiniciar el Mega |
-| 12. Ventilador | Relé, motor DC | Controlar una carga | Arranca al pasar la temperatura fijada |
+| 12. Ventilador (con pendiente) | Relé, motor DC | Controlar una carga | Arranca al pasar la temperatura fijada |
 
 ### Nivel 3: combinar sensores
 

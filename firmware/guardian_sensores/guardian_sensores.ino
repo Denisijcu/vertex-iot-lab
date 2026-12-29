@@ -17,6 +17,7 @@
 #define AGUA_VCC 27
 #define TRIG 24
 #define ECHO 25
+#define RELE 26
 #define MATRIZ_DIN 36
 #define MATRIZ_CLK 37
 #define MATRIZ_CS 38
@@ -95,6 +96,23 @@ unsigned long ultimoPaso = 0;
 unsigned long momentoAbierta = 0;
 unsigned long inicioPulsacion = 0;
 bool pulsacionUsada = false;
+
+// Si el motor gira cuando deberia estar parado, cambia HIGH por LOW
+const int RELE_ENCENDIDO = HIGH;
+const float MARGEN_TEMP = 1.0;
+const unsigned long DESCANSO_RELE = 10000;
+const unsigned long TIEMPO_PRUEBA = 5000;
+const int MUESTRAS = 10;
+float umbralTemp = 28.0;
+float temps[MUESTRAS];
+int cuantasTemps = 0;
+int turnoTemp = 0;
+int fallasDht = 0;
+bool ventilador = false;
+bool enPrueba = false;
+unsigned long inicioPrueba = 0;
+unsigned long ultimoRele = 0;
+
 const unsigned long REPARAR_PANTALLA = 5000;
 unsigned long ultimaReparacion = 0;
 float tempUltima = NAN;
@@ -164,6 +182,57 @@ float distanciaMedia() {
   return max(min(a, b), min(max(a, b), c));
 }
 
+// Promedio de las 10 ultimas temperaturas (20 segundos), para que un brinco no cuente
+float tempPromedio() {
+  if (cuantasTemps == 0) return NAN;
+  float suma = 0;
+  for (int i = 0; i < cuantasTemps; i++) suma += temps[i];
+  return suma / cuantasTemps;
+}
+
+void guardarTemp(float t) {
+  temps[turnoTemp] = t;
+  turnoTemp = (turnoTemp + 1) % MUESTRAS;
+  if (cuantasTemps < MUESTRAS) cuantasTemps++;
+}
+
+void ponerVentilador(bool encender) {
+  if (encender == ventilador) return;
+  ventilador = encender;
+  ultimoRele = millis();
+  digitalWrite(RELE, ventilador ? RELE_ENCENDIDO : !RELE_ENCENDIDO);
+  Serial.print("{\"evento\":\"ventilador\",\"valor\":");
+  Serial.print(ventilador ? 1 : 0);
+  Serial.println("}");
+}
+
+// Arranca al llegar al umbral y para un grado mas abajo.
+// Descansa 10 segundos entre cambios, para no gastar el rele.
+void revisarVentilador() {
+  if (enPrueba) {
+    if (millis() - inicioPrueba < TIEMPO_PRUEBA) return;
+    enPrueba = false;
+    ponerVentilador(false);
+    return;
+  }
+  // Sin temperatura confiable, el ventilador se queda apagado
+  if (cuantasTemps < 5 || fallasDht >= 5) {
+    ponerVentilador(false);
+    return;
+  }
+  if (ultimoRele > 0 && millis() - ultimoRele < DESCANSO_RELE) return;
+  float promedio = tempPromedio();
+  if (promedio >= umbralTemp) ponerVentilador(true);
+  if (promedio <= umbralTemp - MARGEN_TEMP) ponerVentilador(false);
+}
+
+void cambiarUmbral(float cuanto) {
+  umbralTemp = constrain(umbralTemp + cuanto, 15.0, 45.0);
+  Serial.print("{\"evento\":\"umbral\",\"valor\":");
+  Serial.print(umbralTemp, 1);
+  Serial.println("}");
+}
+
 // Escribe una fila de 16 letras, solo si cambio, para que la pantalla no parpadee
 void escribirFila(int fila, const char* texto, char* anterior) {
   char nueva[17];
@@ -185,10 +254,11 @@ void mostrarPantalla(int mov) {
   char texto[40];
   char numero[12];
 
-  if (isnan(tempUltima)) {
+  float promedio = tempPromedio();
+  if (isnan(tempUltima) || isnan(promedio)) {
     snprintf(texto, sizeof(texto), "--.-C --%% MOV %s", mov ? "SI" : "NO");
   } else {
-    dtostrf(tempUltima, 4, 1, numero);
+    dtostrf(promedio, 4, 1, numero);
     snprintf(texto, sizeof(texto), "%sC %d%% MOV %s", numero, (int)humUltima, mov ? "SI" : "NO");
   }
   escribirFila(0, texto, fila0);
@@ -198,6 +268,8 @@ void mostrarPantalla(int mov) {
     snprintf(texto, sizeof(texto), "!! HAY AGUA !!");
   } else if (abierta) {
     snprintf(texto, sizeof(texto), "PUERTA ABIERTA");
+  } else if (ventilador) {
+    snprintf(texto, sizeof(texto), "VENTILADOR ON");
   } else if (dist >= SIN_ECO) {
     snprintf(texto, sizeof(texto), "---cm %s", NOMBRES[estado]);
   } else {
@@ -251,12 +323,20 @@ void revisarCerradura() {
   cerradura.write(angulo);
 }
 
-// Desde la PC: 'a' abre y 'c' cierra
+// Desde la PC: 'a' abre, 'c' cierra, 'v' prueba el ventilador 5 segundos,
+// '+' y '-' suben y bajan medio grado la temperatura de arranque
 void leerOrdenes() {
   while (Serial.available() > 0) {
     char orden = Serial.read();
     if (orden == 'a') moverA(true);
     if (orden == 'c') moverA(false);
+    if (orden == 'v') {
+      enPrueba = true;
+      inicioPrueba = millis();
+      ponerVentilador(true);
+    }
+    if (orden == '+') cambiarUmbral(0.5);
+    if (orden == '-') cambiarUmbral(-0.5);
   }
 }
 
@@ -355,8 +435,10 @@ void revisarAgua(int valor) {
 }
 
 void setup() {
+  digitalWrite(RELE, !RELE_ENCENDIDO);
+  pinMode(RELE, OUTPUT);
   Serial.begin(115200);
-  Serial.println("{\"evento\":\"arranque\",\"lab\":11}");
+  Serial.println("{\"evento\":\"arranque\",\"lab\":12}");
   pinMode(PIRPIN, INPUT);
   pinMode(BOTON, INPUT_PULLUP);
   pinMode(LED_R, OUTPUT);
@@ -400,6 +482,7 @@ void loop() {
   mostrarIcono();
   revisarCerradura();
   leerOrdenes();
+  revisarVentilador();
 
   int s = analogRead(SONIDO_AO);
   if (s < sonMin) sonMin = s;
@@ -491,13 +574,22 @@ void loop() {
     bool falla = isnan(h) || isnan(t);
     if (falla && !dhtFalla) Serial.println("{\"error\":\"dht11\"}");
     dhtFalla = falla;
-    if (!falla) tempAire = t;
+    if (falla) {
+      if (fallasDht < 5) fallasDht++;
+    } else {
+      fallasDht = 0;
+      tempAire = t;
+      guardarTemp(t);
+    }
     tempUltima = t;
     humUltima = h;
     float dist = distanciaMedia();
+    float promedio = tempPromedio();
 
     Serial.print("{\"temp_c\":");
     if (falla) Serial.print("null"); else Serial.print(t, 1);
+    Serial.print(",\"temp_prom\":");
+    if (isnan(promedio)) Serial.print("null"); else Serial.print(promedio, 1);
     Serial.print(",\"hum\":");
     if (falla) Serial.print("null"); else Serial.print(h, 1);
     Serial.print(",\"mov\":");
@@ -520,7 +612,11 @@ void loop() {
     Serial.print(alarma ? 1 : 0);
     Serial.print(",\"puerta\":\"");
     Serial.print(abierta ? "abierta" : "cerrada");
-    Serial.print("\",\"estado\":\"");
+    Serial.print("\",\"ventilador\":");
+    Serial.print(ventilador ? 1 : 0);
+    Serial.print(",\"umbral\":");
+    Serial.print(umbralTemp, 1);
+    Serial.print(",\"estado\":\"");
     Serial.print(NOMBRES[estado]);
     Serial.println("\"}");
     ruidoMax = 0;

@@ -24,7 +24,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 9 | Alarma (bocina) | Aprobado, 27-dic-2026 |
 | 10 | Iconos (matriz 8x8) | Aprobado, 27-dic-2026 |
 | 11 | Cerradura (servo) | Aprobado, 28-dic-2026 |
-| 12 | Ventilador (relé y motor) | Siguiente |
+| 12 | Ventilador (relé y motor) | Cerrado con un pendiente, 29-dic-2026 |
+| 13 | Hora exacta (DS1307) | Siguiente |
 
 ---
 
@@ -223,13 +224,30 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - Los iconos ya salen derechos: carita vista en la placa [foto].
 - Con el servo funcionando, la temperatura todavía salta de 23.9 a 29.6 °C y el ruido va de 79 a 354 [serial]. La fuente aparte no quitó ese problema.
 - La alarma de agua estaba puesta a las 11:42 con el agua en 46 a 58, y a las 11:52 con 31 [serial]. No se vio qué la disparó.
+- Video de Denis, 55 segundos: al abrir la puerta la fuente pasa de 0.001 a 0.021 A, y vuelve a 0.001 A en unos 2 segundos [video]. El voltaje se queda en 5.00 V. El servo queda fuera del cuadro mientras se mueve.
+- En ese video la temperatura y la humedad saltan juntas: con 66% salen de 23.9 a 25.6 °C, y con 69%, de 29.2 a 29.9 °C [video]. Si fuera calor real, al subir la temperatura la humedad bajaría. Apunta a la corriente o a los cables del DHT11, sin confirmar.
 - Esquema eléctrico, Rev. B: se añaden el servo y su fuente.
 - **Lab 11 aprobado:** abre y cierra sin reiniciar el Mega.
+
+## [2026-12-28 20:20 – 2026-12-29 00:19 EST] — Lab 12: ventilador
+
+- Relé HW-482 en el pin 26 y motor con hélice, alimentados con la TACKLIFE a 5 V.
+- El código funciona en la placa: `v` manda 5 segundos de prueba, y al bajar el umbral a 25.5 °C con el promedio en 25.6, `ventilador` pasa a 1 solo [serial]. No se reinició el Mega en esas capturas.
+- **El motor no giró a través del relé.** Directo a la fuente, sí gira. El relé también se disparaba. Las dos cosas las probó y las contó Denis; no hay captura ni amperes anotados.
+- Queda entonces el tramo del contacto: los tornillos, sus cables o el contacto del propio relé. Denis sospecha que quedó algo suelto. Sin confirmar.
+- No quedan cables hembra. Las patas del relé van directo en la protoboard.
+- **La pantalla dejó de escribir** a las 00:06: luz encendida y cuadritos en las dos filas [foto]. Sospecha: el cable D4 (fila 11, pin 32) se corrió al mover los demás. Sin confirmar.
+- Entre las 23:22 y las 23:38 el ruido bajó de unos 85 a 25 y el agua de unos 28 a 8 [serial]. No se sabe qué cable se movió.
+- 00:25 a 00:27: segundo intento de Denis, sin resultado. Los sensores siguen bien y con las lecturas más limpias del día: ruido 24 a 33 (un pico de 78), agua 0 a 4 y temperatura 24.1 a 26.5 °C [serial]. Dos líneas `arranque` a las 00:27:31, sin saber si fue RESET o una subida.
+- **Decisión de Denis:** primero, parar aquí por falta de recursos. Después, a las 00:31, dar el lab por bueno: el código, el motor y el disparo del relé funcionan por separado. Falta ver el ventilador girar a través del relé.
 
 ---
 
 ## Deudas
 
+- [ ] Lab 12: ver el motor girar a través del relé. Apretar los tornillos y probar el contacto de la otra punta (NC), donde debe girar con el relé en reposo. Anotar los amperes.
+- [ ] Pantalla: volver a meter D4 en la fila 11 y revisar RS, RW, E y D5 a D7.
+- [ ] Conseguir cables hembra-macho y fijar las piezas a una tabla, para que no se suelten.
 - [ ] Pin 11 del Mega: tiene una punta de cable partida dentro. No usarlo hasta sacarla, con todo desconectado.
 - [ ] Alarma de agua: ver qué la disparó el 28-dic con el sensor en valores bajos.
 - [ ] Lab 10: ver el signo de alerta en la placa. Los iconos ya salen derechos, 28-dic [foto].

@@ -105,7 +105,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 | 9. Alarm (done) | Speaker | Tones without `delay()` | It sounds without slowing the readings |
 | 10. Icons (done) | 8x8 matrix | Serial display bus | The icon changes with the state |
 | 11. Lock (done) | Servo, separate supply | Separate power | It opens and closes without resetting the Mega |
-| 12. Fan | Relay, DC motor | Controlling a load | It starts above the set temperature |
+| 12. Fan (open item) | Relay, DC motor | Controlling a load | It starts above the set temperature |
 
 ### Level 3: combining sensors
 
