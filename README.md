@@ -6,7 +6,7 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 12 y el 14 aprobados; el 13 funciona y falta probar su pila. La parte de Python, MQTT, MCP e IA todavía no está escrita.
+> **Estado: en construcción.** Labs 1 al 12, el 14 y el 15 aprobados; el 13 funciona y falta probar su pila. La parte de Python, MQTT, MCP e IA todavía no está escrita.
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 
@@ -28,13 +28,14 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 12 | Ventilador (relé y motor) | [12_ventilador](labs/12_ventilador/12_ventilador.ino) | Aprobado |
 | 13 | Reloj (DS1307) | [13_reloj](labs/13_reloj/13_reloj.ino) | Funciona; falta probar la pila |
 | 14 | Tarjetas (RC522) | [14_tarjetas](labs/14_tarjetas/14_tarjetas.ino) | Aprobado |
-| 15 a 24 | Doble factor, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
+| 15 | Doble factor (tarjeta y teclado) | [15_doble_factor](labs/15_doble_factor/15_doble_factor.ino) | Aprobado |
+| 16 a 24 | Puerta y sabotaje, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
 
-Cada lab incluye todo lo anterior: el 14 lee los siete sensores con la hora de cada lectura, los muestra en la pantalla y la matriz, suena si hay agua, abre la cerradura con una tarjeta y manda el relé del ventilador. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
+Cada lab incluye todo lo anterior: el 15 lee los siete sensores con la hora de cada lectura, los muestra en la pantalla y la matriz, suena si hay agua, abre la cerradura con tarjeta y clave, y manda el relé del ventilador. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
 
 ## Esquema eléctrico
 
-![Esquema eléctrico de los labs 1 a 14](docs/img/esquema_electrico.es.png)
+![Esquema eléctrico de los labs 1 a 15](docs/img/esquema_electrico.es.png)
 
 También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuentes/esquema.py](docs/fuentes/esquema.py).
 
@@ -54,6 +55,7 @@ También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuente
 | Bocina | 8, con 220 Ω en serie |
 | Reloj DS1307 (SDA, SCL) | 20, 21 |
 | Lector RC522 (MISO, MOSI, SCK, SDA) | 50, 51, 52, 53, a 3.3 V |
+| Teclado 4x4 (pata 1 a la 8) | A15 a A8 |
 | Servo SG90 | 10, con fuente aparte de 5 V |
 | Relé HW-482 (S) | 26, con la fuente aparte de 5 V |
 | Matriz 8x8 MAX7219 (DIN, CLK, CS) | 36, 37, 38 |
@@ -90,7 +92,8 @@ Y un evento en el momento en que algo cambia:
 {"evento":"reloj","valor":"puesto_en_hora"}
 {"evento":"lector","valor":"bien","version":146}
 {"evento":"tarjeta","valor":"autorizada","fin":"A3F1"}
-{"evento":"arranque","lab":14}
+{"evento":"clave","valor":"correcta"}
+{"evento":"arranque","lab":15}
 {"error":"dht11"}
 ```
 
@@ -102,7 +105,11 @@ El ventilador arranca cuando `temp_prom`, el promedio de 10 lecturas, llega a `u
 
 El reloj toma la hora de la PC la primera vez que se sube el programa, y puede quedar unos minutos atrás. Para ponerlo exacto, manda la fecha y la hora con una T delante: `T2026-12-29 10:18:12`. Si pierde la hora, sale `perdio_la_hora` y `"hora":null`; la pila es una CR1220.
 
-Para guardar una tarjeta, escribe `n` y acércala antes de 15 segundos. Caben cuatro, y quedan guardadas sin corriente; con `b` se borran todas. Una tarjeta guardada abre la puerta y las demás salen como `rechazada`. `fin` son los cuatro últimos dígitos de su número. Ese número se puede copiar: no uses este lector solo para proteger una puerta de verdad.
+Para guardar una tarjeta, escribe `n` y acércala antes de 15 segundos. Caben cuatro, y quedan guardadas sin corriente; con `b` se borran todas. Una tarjeta guardada pide la clave y las demás salen como `rechazada`. `fin` son los cuatro últimos dígitos de su número. Ese número se puede copiar: no uses este lector solo para proteger una puerta de verdad.
+
+La puerta pide dos cosas: la tarjeta y una clave de 4 números en el teclado. Para poner la clave, escribe `k` y márcala dos veces en el teclado; `*` borra lo marcado. La clave se guarda en la EEPROM, sin cifrar: no está en el código, no sale por el puerto y la pantalla muestra asteriscos. A la tercera clave mala seguida, se bloquea 30 segundos. El botón y la orden `a` abren sin clave: el botón es el de salida, y la `a` es la que va a controlar el Portero.
+
+Con `p` se prueba el teclado. Durante esa prueba las teclas sí salen por el puerto, así que no marques tu clave ahí.
 
 Si el lector no contesta sale `{"error":"lector",...}` con `sda`, `sck` y `mosi`: el que esté en 0 es el cable que hay que revisar.
 

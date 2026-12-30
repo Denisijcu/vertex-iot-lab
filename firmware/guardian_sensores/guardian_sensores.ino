@@ -157,6 +157,40 @@ unsigned long ultimoChequeo = 0;
 unsigned long inicioAviso = 0;
 const char* avisoPantalla = NULL;
 
+// Teclado 4x4. Mirandolo de frente, la primera pata de la izquierda va al A15 y la ultima al A8
+const byte FILAS[4] = {A15, A14, A13, A12};
+const byte COLUMNAS[4] = {A11, A10, A9, A8};
+const char TECLAS[4][4] = {
+  {'1', '2', '3', 'A'}, {'4', '5', '6', 'B'}, {'7', '8', '9', 'C'}, {'*', '0', '#', 'D'}
+};
+const unsigned long CADA_TECLADO = 20;
+unsigned long ultimoTeclado = 0;
+unsigned long ultimaPulsada = 0;
+char teclaVista = 0;
+char teclaFirme = 0;
+bool probandoTeclas = false;
+unsigned long inicioTeclas = 0;
+char teclaProbada = '-';
+
+// Doble factor: primero la tarjeta y despues la clave.
+// La clave no esta en este archivo ni sale por el puerto: se pone con el teclado
+// y se guarda en la EEPROM desde la 40, con una marca delante.
+enum { NADIE, PIDE_CLAVE, CLAVE_NUEVA, CLAVE_REPITE };
+const int EE_CLAVE = 40;
+const byte MARCA_CLAVE = 0xA5;
+const byte LARGO_CLAVE = 4;
+const int MAX_FALLOS = 3;
+const unsigned long TIEMPO_CLAVE = 15000;
+const unsigned long TIEMPO_CASTIGO = 30000;
+int paso = NADIE;
+char escrita[LARGO_CLAVE + 1] = "";
+char primera[LARGO_CLAVE + 1] = "";
+byte letras = 0;
+int fallos = 0;
+bool castigado = false;
+unsigned long inicioCastigo = 0;
+unsigned long ultimoToque = 0;
+
 const unsigned long REPARAR_PANTALLA = 5000;
 unsigned long ultimaReparacion = 0;
 float tempUltima = NAN;
@@ -586,6 +620,162 @@ void iniciarLector() {
 
 void moverA(bool abrir);
 
+void avisarClave(const char* valor) {
+  Serial.print("{\"evento\":\"clave\",\"valor\":\"");
+  Serial.print(valor);
+  Serial.println("\"}");
+}
+
+bool hayClave() {
+  return EEPROM.read(EE_CLAVE) == MARCA_CLAVE;
+}
+
+bool claveCorrecta() {
+  if (!hayClave()) return false;
+  for (byte i = 0; i < LARGO_CLAVE; i++) {
+    if (EEPROM.read(EE_CLAVE + 1 + i) != (byte)escrita[i]) return false;
+  }
+  return true;
+}
+
+void borrarEscrito() {
+  for (byte i = 0; i <= LARGO_CLAVE; i++) escrita[i] = 0;
+  letras = 0;
+}
+
+void irA(int nuevo) {
+  paso = nuevo;
+  borrarEscrito();
+  ultimoToque = millis();
+  if (nuevo != NADIE) avisoPantalla = NULL;
+}
+
+// Llego una tarjeta buena: todavia no abre, falta la clave
+void pedirClave() {
+  if (castigado) {
+    avisarClave("bloqueado");
+    mensaje("BLOQUEADO");
+    pitar(300, 700);
+    return;
+  }
+  if (!hayClave()) {
+    avisarClave("falta_ponerla");
+    mensaje("FALTA LA CLAVE");
+    pitar(300, 700);
+    return;
+  }
+  avisarClave("escribela");
+  pitar(2500, 150);
+  irA(PIDE_CLAVE);
+}
+
+void claveCompleta() {
+  if (paso == CLAVE_NUEVA) {
+    strcpy(primera, escrita);
+    irA(CLAVE_REPITE);
+    pitar(2000, 200);
+    return;
+  }
+  if (paso == CLAVE_REPITE) {
+    bool iguales = strcmp(primera, escrita) == 0;
+    if (iguales) {
+      for (byte i = 0; i < LARGO_CLAVE; i++) EEPROM.update(EE_CLAVE + 1 + i, escrita[i]);
+      EEPROM.update(EE_CLAVE, MARCA_CLAVE);
+    }
+    for (byte i = 0; i <= LARGO_CLAVE; i++) primera[i] = 0;
+    irA(NADIE);
+    avisarClave(iguales ? "guardada" : "no_coinciden");
+    mensaje(iguales ? "CLAVE GUARDADA" : "NO COINCIDEN");
+    pitar(iguales ? 2000 : 300, 400);
+    return;
+  }
+  bool bien = claveCorrecta();
+  irA(NADIE);
+  if (bien) {
+    fallos = 0;
+    avisarClave("correcta");
+    mensaje("BIENVENIDO");
+    pitar(2500, 150);
+    moverA(true);
+    return;
+  }
+  fallos++;
+  if (fallos >= MAX_FALLOS) {
+    fallos = 0;
+    castigado = true;
+    inicioCastigo = millis();
+    avisarClave("bloqueado");
+    mensaje("BLOQUEADO");
+    pitar(200, 1500);
+    return;
+  }
+  // Hay que pasar la tarjeta otra vez para volver a probar
+  avisarClave("incorrecta");
+  mensaje("CLAVE MALA");
+  pitar(300, 700);
+}
+
+// Baja una fila cada vez y mira que columna baja con ella.
+// Las otras filas quedan sueltas, para que dos teclas juntas no choquen.
+char leerTeclado() {
+  char tecla = 0;
+  for (byte f = 0; f < 4; f++) {
+    pinMode(FILAS[f], OUTPUT);
+    digitalWrite(FILAS[f], LOW);
+    delayMicroseconds(10);
+    for (byte c = 0; c < 4; c++) {
+      if (digitalRead(COLUMNAS[c]) == LOW && tecla == 0) tecla = TECLAS[f][c];
+    }
+    pinMode(FILAS[f], INPUT);
+  }
+  return tecla;
+}
+
+void tocaron(char tecla) {
+  if (probandoTeclas) {
+    inicioTeclas = millis();
+    teclaProbada = tecla;
+    char texto[2] = {tecla, 0};
+    Serial.print("{\"evento\":\"tecla\",\"valor\":\"");
+    Serial.print(texto);
+    Serial.println("\"}");
+    pitar(1500, 40);
+    return;
+  }
+  if (paso == NADIE) return;
+  ultimoToque = millis();
+  pitar(1500, 40);
+  if (tecla == '*') { borrarEscrito(); return; }
+  if (tecla < '0' || tecla > '9') return;
+  escrita[letras++] = tecla;
+  if (letras == LARGO_CLAVE) claveCompleta();
+}
+
+void revisarTeclado() {
+  if (castigado && millis() - inicioCastigo >= TIEMPO_CASTIGO) {
+    castigado = false;
+    avisarClave("desbloqueado");
+  }
+  if (paso != NADIE && millis() - ultimoToque >= TIEMPO_CLAVE) {
+    irA(NADIE);
+    avisarClave("sin_tiempo");
+    mensaje("SIN TIEMPO");
+  }
+  if (probandoTeclas && millis() - inicioTeclas >= TIEMPO_CASTIGO) {
+    probandoTeclas = false;
+    Serial.println("{\"evento\":\"prueba_teclas\",\"valor\":0}");
+  }
+  if (millis() - ultimoTeclado < CADA_TECLADO) return;
+  ultimoTeclado = millis();
+  // La tecla cuenta cuando sale igual dos veces seguidas, y una sola vez por toque
+  char tecla = leerTeclado();
+  bool igual = (tecla == teclaVista);
+  teclaVista = tecla;
+  if (!igual || tecla == teclaFirme) return;
+  teclaFirme = tecla;
+  if (tecla) tocaron(tecla);
+}
+
 void revisarTarjetas() {
   if (registrando && millis() - inicioRegistro >= TIEMPO_REGISTRO) {
     registrando = false;
@@ -632,9 +822,13 @@ void revisarTarjetas() {
     return;
   }
   avisarTarjeta(conocida ? "autorizada" : "rechazada", true);
-  mensaje(conocida ? "BIENVENIDO" : "NO AUTORIZADA");
-  pitar(conocida ? 2500 : 300, conocida ? 150 : 700);
-  if (conocida) moverA(true);
+  if (conocida) {
+    pedirClave();
+    return;
+  }
+  irA(NADIE);
+  mensaje("NO AUTORIZADA");
+  pitar(300, 700);
 }
 
 // Escribe una fila de 16 letras, solo si cambio, para que la pantalla no parpadee
@@ -672,6 +866,13 @@ void mostrarPantalla(int mov) {
     snprintf(texto, sizeof(texto), "!! HAY AGUA !!");
   } else if (registrando) {
     snprintf(texto, sizeof(texto), "ACERCA TARJETA");
+  } else if (paso != NADIE) {
+    // En la pantalla salen asteriscos, nunca los numeros
+    const char* titulo = paso == CLAVE_NUEVA ? "NUEVA: " : paso == CLAVE_REPITE ? "REPITE: " : "CLAVE: ";
+    snprintf(texto, sizeof(texto), "%s%.*s%.*s", titulo, (int)letras, "****",
+             (int)(LARGO_CLAVE - letras), "____");
+  } else if (probandoTeclas) {
+    snprintf(texto, sizeof(texto), "PRUEBA TECLA: %c", teclaProbada);
   } else if (avisoPantalla && millis() - inicioAviso < TIEMPO_AVISO) {
     snprintf(texto, sizeof(texto), "%s", avisoPantalla);
   } else if (abierta) {
@@ -730,8 +931,7 @@ void revisarCerradura() {
   }
   if (millis() - ultimoPaso < PASO_SERVO) return;
   ultimoPaso = millis();
-  int paso = constrain(meta - angulo, -2, 2);
-  angulo += paso;
+  angulo += constrain(meta - angulo, -2, 2);
   cerradura.write(angulo);
 }
 
@@ -751,6 +951,7 @@ void ponerHoraEscrita() {
 // Desde la PC: 'a' abre, 'c' cierra, 'v' prueba el ventilador 5 segundos,
 // '+' y '-' suben y bajan medio grado la temperatura de arranque,
 // 'n' guarda la proxima tarjeta, 'b' borra todas las tarjetas,
+// 'k' cambia la clave de la puerta, 'p' prueba el teclado hasta medio minuto sin tocarlo,
 // y T2026-12-29 10:05:30 pone el reloj en hora
 void leerOrdenes() {
   while (Serial.available() > 0) {
@@ -772,6 +973,21 @@ void leerOrdenes() {
       enPrueba = true;
       inicioPrueba = millis();
       ponerVentilador(true);
+    }
+    if (orden == 'k' || orden == 'p' || orden == 'n') {
+      irA(NADIE);
+      registrando = false;
+      probandoTeclas = false;
+    }
+    if (orden == 'k') {
+      irA(CLAVE_NUEVA);
+      avisarClave("escribe_una_nueva");
+    }
+    if (orden == 'p') {
+      probandoTeclas = true;
+      inicioTeclas = millis();
+      teclaProbada = '-';
+      Serial.println("{\"evento\":\"prueba_teclas\",\"valor\":1}");
     }
     if (orden == 'n') {
       registrando = true;
@@ -886,7 +1102,7 @@ void setup() {
   digitalWrite(RELE, !RELE_ENCENDIDO);
   pinMode(RELE, OUTPUT);
   Serial.begin(115200);
-  Serial.println("{\"evento\":\"arranque\",\"lab\":14}");
+  Serial.println("{\"evento\":\"arranque\",\"lab\":15}");
   pinMode(PIRPIN, INPUT);
   pinMode(BOTON, INPUT_PULLUP);
   pinMode(LED_R, OUTPUT);
@@ -910,6 +1126,10 @@ void setup() {
   dht.begin();
   iniciarReloj();
   iniciarLector();
+  for (byte i = 0; i < 4; i++) {
+    pinMode(FILAS[i], INPUT);
+    pinMode(COLUMNAS[i], INPUT_PULLUP);
+  }
   lcd.begin(16, 2);
   lcd.print("Vertex Guardian");
   lcd.setCursor(0, 1);
@@ -935,6 +1155,7 @@ void loop() {
   revisarVentilador();
   revisarReloj();
   revisarTarjetas();
+  revisarTeclado();
 
   int s = analogRead(SONIDO_AO);
   if (s < sonMin) sonMin = s;

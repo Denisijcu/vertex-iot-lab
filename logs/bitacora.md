@@ -27,7 +27,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 12 | Ventilador (relé y motor) | Aprobado, 29-dic-2026 |
 | 13 | Hora exacta (DS1307) | Funciona, 29-dic-2026; falta probar la pila |
 | 14 | Tarjetas (RC522) | Aprobado, 30-dic-2026 |
-| 15 | Doble factor (tarjeta y teclado) | Siguiente |
+| 15 | Doble factor (tarjeta y teclado) | Aprobado, 30-dic-2026 |
+| 16 | Puerta y sabotaje | Siguiente |
 
 ---
 
@@ -282,11 +283,24 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - **Aprobado:** reconoce la suya y rechaza otra.
 - Esquema eléctrico, Rev. E: se añade el lector y el 3.3 V.
 
+## [2026-12-30 09:31–10:21 EST] — Lab 15: doble factor
+
+- Teclado de membrana de 16 teclas, con 8 cables macho-macho. Sin resistencias, 5V ni GND.
+- La puerta pide la tarjeta y después una clave de 4 números. La clave se pone con el teclado y se guarda en la EEPROM: no está en el código ni sale por el puerto.
+- 10:07:48: arranca el Lab 15 y el lector contesta 146 a la primera, después de la noche desconectado [serial].
+- El conector quedó al revés del gráfico: salieron `D C B #`, que es lo que daría apretar 1, 2, 3 y 4 [serial]. Se volteó en el código, sin mover cables, y el gráfico se cambió igual.
+- 10:16 a 10:18: la tarjeta sin clave puesta no abre, avisa `falta_ponerla` [serial].
+- 10:20:17: clave guardada. 10:20:48: tarjeta y clave buena, abre; a los 5 segundos se cierra sola [serial].
+- 10:20:57: llavero rechazado. 10:21:09: tarjeta con clave mala, no abre [serial].
+- Denis confirma que todo funcionó bien.
+- Esquema eléctrico, Rev. F: se añade el teclado.
+
 ---
 
 ## Deudas
 
-- [ ] Lab 14: confirmar que el servo se mueve con la tarjeta blanca, con el OUTPUT encendido, y anotar qué cable fallaba.
+- [ ] Lab 15: probar en la placa el bloqueo de 30 segundos y la clave sola, sin tarjeta. Solo están simulados.
+- [ ] Lab 14: anotar qué cable fallaba.
 - [ ] Lab 13: probar la pila. Basta con mirar la hora la próxima vez que se desconecte el USB, antes de subir otro código.
 - [x] Lab 12: el ventilador gira y la pantalla volvió. Confirmado por Denis, 29-dic 09:33. Falta anotar los amperes y qué cable era.
 - [ ] Ver si el error `dht11` se repite cada vez que arranca el motor.

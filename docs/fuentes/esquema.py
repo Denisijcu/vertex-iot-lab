@@ -3,7 +3,7 @@ def build(L):
     es=L=='es'; t=lambda a,b:a if es else b
     s=[];a=s.append
     NET,SYM,RED,BLU,GR='#0a7a3b','#111','#c41e1e','#1d4e89','#666'
-    W_,H_=2640,2490
+    W_,H_=2640,2840
     a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W_}" height="{H_}"><rect width="{W_}" height="{H_}" fill="#fff"/><rect x="20" y="20" width="{W_-40}" height="{H_-40}" fill="none" stroke="#111" stroke-width="3"/>')
     def T(x,y,tx,sz=20,c=SYM,an='start',w='normal'):a(f'<text x="{x}" y="{y}" font-family="DejaVu Sans" font-size="{sz}" fill="{c}" text-anchor="{an}" font-weight="{w}">{tx}</text>')
     def P(pts,c=SYM,w=3):a(f'<polyline points="{pts}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"/>')
@@ -48,10 +48,10 @@ def build(L):
     def SPK(x,y):
         a(f'<rect x="{x}" y="{y-12}" width="24" height="74" fill="#fff" stroke="#111" stroke-width="3"/><polygon points="{x+24},{y-12} {x+60},{y-42} {x+60},{y+92} {x+24},{y+62}" fill="#fff" stroke="#111" stroke-width="3"/>')
     # titulo
-    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 14','IoT Guardian: electrical schematic, labs 1 to 14'),38,SYM,'start','bold')
+    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 15','IoT Guardian: electrical schematic, labs 1 to 15'),38,SYM,'start','bold')
     T(60,112,t('Alimentación: 5 V por el USB del Mega. El lector U7 va a 3.3 V. El servo, el relé y el motor usan la fuente aparte PS1. Todos los GND están unidos.','Power: 5 V from the Mega USB port. Reader U7 runs at 3.3 V. The servo, relay and motor use the separate supply PS1. All GND points are connected together.'),21,GR)
     # MEGA
-    MX,MR,MT,MB=1080,1520,180,2280
+    MX,MR,MT,MB=1080,1520,180,2620
     B(MX,MT,MR-MX,MB-MT,f='#eef4fb')
     T(1300,900,'U1',34,BLU,'middle','bold');T(1300,945,'ELEGOO',28,BLU,'middle','bold');T(1300,982,'MEGA 2560 R3',28,BLU,'middle','bold');T(1300,1015,'ATmega2560',20,GR,'middle')
     N(f'1220,{MT} 1220,{MT-12}');V5(1220,MT-12);T(1220,MT+30,'5V',20,SYM,'middle','bold')
@@ -151,6 +151,19 @@ def build(L):
     N(f'{BR},1950 2470,1950 2470,1992');MOT(2470,2030);N('2470,2068 2470,2100');GND(2470,2100)
     T(2520,2015,'M2',26,BLU,'start','bold');T(2520,2042,t('Motor','Motor'),19,SYM,'start','bold');T(2520,2064,t('ventilador','fan'),16,GR)
     # leyenda
+    # teclado
+    B(BX,2225,BR-BX,340,True)
+    for k in range(8):
+        y=2258+k*38;pr(y,f'A{15-k}');T(MR-74,y+6,t('fila','row') if k<4 else t('columna, pull-up','column, pull-up'),16,GR,'end')
+        N(f'{MR},{y} {BX},{y}');T(BX+10,y-6,('F' if es else 'R')+str(k+1) if k<4 else f'C{k-3}',15,GR)
+        if k<4:P(f'{BX},{y} 2245,{y}')
+        else:P(f'{BX},{y} {2000+(k-4)*75},{y} {2000+(k-4)*75},2258')
+    for r in range(4):
+        for c in range(4):
+            x,y=2000+c*75,2258+r*38
+            a(f'<circle cx="{x}" cy="{y}" r="15" fill="#fff" stroke="#111" stroke-width="2.5"/>');T(x,y+6,'123A456B789C*0#D'[r*4+c],17,SYM,'middle','bold')
+    T(BR+20,2300,'S2',24,BLU,'start','bold');T(BR+20,2328,t('Teclado 4x4','4x4 keypad'),18,SYM,'start','bold');T(BR+20,2352,t('Cada tecla une','Each key joins'),16,GR);T(BR+20,2374,t('su fila y su columna.','its row and column.'),16,GR)
+    a('<g transform="translate(0 350)">')
     ly=2390;T(60,2328,t('Símbolos','Symbols'),22,SYM,'start','bold')
     RH(70,ly,'','',90);T(115,ly+48,t('resistencia','resistor'),17,SYM,'middle')
     RV(290,ly-36,72,'',True);T(290,ly+60,t('fotorresistencia','photoresistor'),17,SYM,'middle')
@@ -168,8 +181,8 @@ def build(L):
     T(1740,2270,'Vertex Coders LLC · Vertex-IoT-Lab',25,BLU,'start','bold')
     T(1740,2322,t('* Valor típico de este tipo de módulo. No está medido.','* Typical value for this kind of module. Not measured.'),18)
     T(1740,2352,t('Los módulos en línea continua se muestran como bloques.','Modules with a solid outline are shown as blocks.'),18)
-    T(1740,2418,t('Fecha: 2026-12-30 · Rev. E','Date: 2026-12-30 · Rev. E'),20);T(2180,2418,t('Hoja 1 de 1 · Labs 1 a 14','Sheet 1 of 1 · Labs 1 to 14'),20)
-    a('</svg>');return ''.join(s)
+    T(1740,2418,t('Fecha: 2026-12-30 · Rev. F','Date: 2026-12-30 · Rev. F'),20);T(2180,2418,t('Hoja 1 de 1 · Labs 1 a 15','Sheet 1 of 1 · Labs 1 to 15'),20)
+    a('</g></svg>');return ''.join(s)
 O='/mnt/user-data/outputs/vertex-iot-lab/docs/img/'
 for L,n in(('es','esquema_electrico.es'),('en','schematic.en')):
     v=build(L).encode()
