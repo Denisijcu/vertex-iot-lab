@@ -48,8 +48,8 @@ def build(L):
     def SPK(x,y):
         a(f'<rect x="{x}" y="{y-12}" width="24" height="74" fill="#fff" stroke="#111" stroke-width="3"/><polygon points="{x+24},{y-12} {x+60},{y-42} {x+60},{y+92} {x+24},{y+62}" fill="#fff" stroke="#111" stroke-width="3"/>')
     # titulo
-    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 13','IoT Guardian: electrical schematic, labs 1 to 13'),38,SYM,'start','bold')
-    T(60,112,t('Alimentación: 5 V por el USB del Mega. El servo, el relé y el motor usan la fuente aparte PS1. Todos los GND están unidos.','Power: 5 V from the Mega USB port. The servo, relay and motor use the separate supply PS1. All GND points are connected together.'),21,GR)
+    T(60,78,t('Guardián IoT: esquema eléctrico, labs 1 a 14','IoT Guardian: electrical schematic, labs 1 to 14'),38,SYM,'start','bold')
+    T(60,112,t('Alimentación: 5 V por el USB del Mega. El lector U7 va a 3.3 V. El servo, el relé y el motor usan la fuente aparte PS1. Todos los GND están unidos.','Power: 5 V from the Mega USB port. Reader U7 runs at 3.3 V. The servo, relay and motor use the separate supply PS1. All GND points are connected together.'),21,GR)
     # MEGA
     MX,MR,MT,MB=1080,1520,180,2280
     B(MX,MT,MR-MX,MB-MT,f='#eef4fb')
@@ -88,6 +88,19 @@ def build(L):
     mod(6,'U5','HC-SR04',t('distancia','distance'),[(60,'TRIG','24',''),(125,'ECHO','25','')])
     mod(7,'U6','DS1307',t('reloj, pila CR1220','clock, CR1220 cell'),[(60,'SDA','20','I2C'),(110,'SCL','21','I2C')])
     P(f'{X1},1866 {X1+34},1866');NC(X1+34,1866);T(X1-10,1872,'SQW',17,GR,'end')
+    # RC522
+    V3=lambda x,y:(P(f'{x},{y} {x},{y-20}','#b8860b'),P(f'{x-15},{y-20} {x+15},{y-20}','#b8860b',4),T(x,y-27,'+3.3V',17,'#b8860b','middle','bold'))
+    V3(1130,MT-12);N(f'1130,{MT} 1130,{MT-12}');T(1130,MT+30,'3.3V',20,SYM,'middle','bold')
+    B(X0,1930,X1-X0,290)
+    T(500,2050,'U7',24,BLU,'middle','bold');T(500,2078,'RFID-RC522',20,SYM,'middle','bold');T(500,2101,t('lector de tarjetas','card reader'),16,GR,'middle')
+    N(f'{X0},1975 280,1975');V3(280,1975);T(X0+10,1981,'3.3V',17);N(f'{X0},2015 280,2015 280,1975');T(X0+10,2021,'RST',17)
+    a(f'<circle cx="280" cy="1975" r="6" fill="{NET}"/>')
+    N(f'{X0},2175 280,2175');GND(280,2175);T(X0+10,2181,'GND',17)
+    for k,(lab,pin,ry) in enumerate([('SDA','53',2030),('SCK','52',2075),('MOSI','51',2120),('MISO','50',2165)]):
+        T(X1-10,ry+6,lab,17,SYM,'end');N(f'{X1},{ry} {MX},{ry}');pl(ry,pin,t('drenador abierto','open drain') if k<3 else '')
+        if k<3:
+            x=760+k*110;V3(x,1950);RV(x,1950,65);P(f'{x},2015 {x},{ry}');dot(x,ry);T(x+16,1978,f'R{7+k}',16,SYM,'start','bold');T(x+16,1998,'1 kΩ',16)
+    P(f'{X1},2200 {X1+34},2200');NC(X1+34,2200);T(X1-10,2206,'IRQ',17,GR,'end')
     # derecha: RGB
     BX,BR=1920,2280
     B(BX,190,BR-BX,250,True);T(BX+14,425,t('D1  LED RGB HW-478, cátodo común','D1  RGB HW-478, common cathode'),16,BLU,'start','bold')
@@ -155,7 +168,7 @@ def build(L):
     T(1740,2270,'Vertex Coders LLC · Vertex-IoT-Lab',25,BLU,'start','bold')
     T(1740,2322,t('* Valor típico de este tipo de módulo. No está medido.','* Typical value for this kind of module. Not measured.'),18)
     T(1740,2352,t('Los módulos en línea continua se muestran como bloques.','Modules with a solid outline are shown as blocks.'),18)
-    T(1740,2418,t('Fecha: 2026-12-29 · Rev. D','Date: 2026-12-29 · Rev. D'),20);T(2180,2418,t('Hoja 1 de 1 · Labs 1 a 13','Sheet 1 of 1 · Labs 1 to 13'),20)
+    T(1740,2418,t('Fecha: 2026-12-30 · Rev. E','Date: 2026-12-30 · Rev. E'),20);T(2180,2418,t('Hoja 1 de 1 · Labs 1 a 14','Sheet 1 of 1 · Labs 1 to 14'),20)
     a('</svg>');return ''.join(s)
 O='/mnt/user-data/outputs/vertex-iot-lab/docs/img/'
 for L,n in(('es','esquema_electrico.es'),('en','schematic.en')):

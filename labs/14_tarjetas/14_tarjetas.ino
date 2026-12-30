@@ -1,0 +1,1098 @@
+#include <DHT.h>
+#include <LiquidCrystal.h>
+#include <Servo.h>
+#include <Wire.h>
+#include <EEPROM.h>
+
+#define DHTPIN 2
+#define DHTTYPE DHT11
+#define PIRPIN 3
+#define BOTON 4
+#define LED_R 5
+#define LED_G 6
+#define LED_B 7
+#define BOCINA 8
+#define SERVO 10
+#define LUZ A1
+#define SONIDO_AO A2
+#define AGUA A0
+#define AGUA_VCC 27
+#define TRIG 24
+#define ECHO 25
+#define RELE 26
+#define MATRIZ_DIN 36
+#define MATRIZ_CLK 37
+#define MATRIZ_CS 38
+#define LECTOR_MISO 50
+#define LECTOR_MOSI 51
+#define LECTOR_SCK 52
+#define LECTOR_SDA 53
+
+DHT dht(DHTPIN, DHTTYPE);
+LiquidCrystal lcd(30, 31, 32, 33, 34, 35);
+Servo cerradura;
+
+const unsigned long INTERVALO = 2000;
+const unsigned long REBOTE = 50;
+const unsigned long VENTANA = 50;
+const unsigned long PAUSA_SONIDO = 1000;
+const int UMBRAL_SONIDO = 200;
+const int AGUA_ALTA = 100;
+const int AGUA_BAJA = 70;
+const unsigned long CADA_DISTANCIA = 500;
+const unsigned long ESPERA_ECO = 25000;
+const float SIN_ECO = 999;
+const char* NOMBRES[] = {"verde", "amarillo", "rojo"};
+const char* NIVELES[] = {"oscuro", "normal", "fuerte"};
+
+unsigned long ultimaLectura = 0;
+unsigned long ultimoCambio = 0;
+unsigned long ultimaLuz = 0;
+int movAnterior = LOW;
+int lecturaAnterior = HIGH;
+int botonEstable = HIGH;
+int estado = 0;
+
+int luz = 0;
+int nivelLuz = 1;
+int candidato = 1;
+int veces = 0;
+
+bool hayAgua = false;
+bool alarma = false;
+bool tonoAgudo = false;
+unsigned long ultimoTono = 0;
+const unsigned long CADA_TONO = 350;
+int vecesAgua = 0;
+
+unsigned long ultimaDistancia = 0;
+float tempAire = 25;
+bool dhtFalla = false;
+float distancias[3] = {SIN_ECO, SIN_ECO, SIN_ECO};
+int turno = 0;
+
+const unsigned long CADA_PANTALLA = 250;
+unsigned long ultimaPantalla = 0;
+
+// Si los iconos salen acostados, cambia GIRO: 0, 1, 2 o 3 cuartos de vuelta
+const int GIRO = 1;
+const bool ESPEJO = false;
+const int BRILLO = 1;
+enum { LETRA_F, CARITA, ALERTA, EQUIS, GOTA, VACIO, CANDADO };
+const byte ICONOS[7][8] = {
+  {B01111110, B01100000, B01100000, B01111100, B01100000, B01100000, B01100000, B00000000},
+  {B00111100, B01000010, B10100101, B10000001, B10100101, B10011001, B01000010, B00111100},
+  {B00011000, B00011000, B00011000, B00011000, B00011000, B00000000, B00011000, B00011000},
+  {B10000001, B01000010, B00100100, B00011000, B00011000, B00100100, B01000010, B10000001},
+  {B00011000, B00011000, B00111100, B01111110, B11111111, B11111111, B01111110, B00111100},
+  {0, 0, 0, 0, 0, 0, 0, 0},
+  {B00111100, B01100110, B01100000, B01100000, B11111111, B11100111, B11100111, B11111111}
+};
+int iconoActual = -1;
+
+const int ANGULO_CERRADA = 10;
+const int ANGULO_ABIERTA = 100;
+const unsigned long PASO_SERVO = 15;
+const unsigned long TIEMPO_ABIERTA = 5000;
+const unsigned long BOTON_LARGO = 1000;
+bool abierta = false;
+bool servoActivo = false;
+int angulo = ANGULO_CERRADA;
+unsigned long ultimoPaso = 0;
+unsigned long momentoAbierta = 0;
+unsigned long inicioPulsacion = 0;
+bool pulsacionUsada = false;
+
+// Si el motor gira cuando deberia estar parado, cambia HIGH por LOW
+const int RELE_ENCENDIDO = HIGH;
+const float MARGEN_TEMP = 1.0;
+const unsigned long DESCANSO_RELE = 10000;
+const unsigned long TIEMPO_PRUEBA = 5000;
+const int MUESTRAS = 10;
+float umbralTemp = 28.0;
+float temps[MUESTRAS];
+int cuantasTemps = 0;
+int turnoTemp = 0;
+int fallasDht = 0;
+bool ventilador = false;
+bool enPrueba = false;
+unsigned long inicioPrueba = 0;
+unsigned long ultimoRele = 0;
+
+
+// Reloj DS1307: SDA al pin 20 y SCL al 21
+const byte RELOJ = 0x68;
+const char COMPILADO[] = __DATE__ " " __TIME__;
+const int SEGUNDOS_SUBIDA = 12;
+struct Fecha { int anio; byte mes, dia, hora, minuto, segundo; };
+Fecha ahora;
+bool hayHora = false;
+int avisoReloj = 0;
+unsigned long ultimoReloj = 0;
+char ordenHora[21];
+int letrasHora = -1;
+
+// Lector RC522, a 3.3 V. El Mega nunca le manda 5 V: para un 0 baja la linea,
+// y para un 1 la suelta y la resistencia de 1k la sube a 3.3 V.
+// Por eso no usa la libreria SPI, que si manda 5 V. No la cambies por ella.
+// Las tarjetas se guardan en la EEPROM: en la 16 cuantas hay, y desde la 17 cada una
+const int MAX_TARJETAS = 4;
+const int EE_CUANTAS = 16;
+const int EE_TARJETAS = 17;
+const byte LARGO_NUMERO = 4;
+const unsigned long CADA_TARJETA = 250;
+const unsigned long CADA_CHEQUEO = 3000;
+const unsigned long TIEMPO_REGISTRO = 15000;
+const unsigned long TIEMPO_AVISO = 2500;
+const unsigned long TARJETA_FUERA = 1000;
+byte numero[5];
+bool hayTarjeta = false;
+unsigned long ultimaVista = 0;
+bool lectorBien = false;
+int fallaAnterior = -1;
+bool registrando = false;
+unsigned long inicioRegistro = 0;
+unsigned long ultimaTarjeta = 0;
+unsigned long ultimoChequeo = 0;
+unsigned long inicioAviso = 0;
+const char* avisoPantalla = NULL;
+
+const unsigned long REPARAR_PANTALLA = 5000;
+unsigned long ultimaReparacion = 0;
+float tempUltima = NAN;
+float humUltima = NAN;
+char fila0[17] = "";
+char fila1[17] = "";
+
+int sonMin = 1023;
+int sonMax = 0;
+int ruidoMax = 0;
+unsigned long inicioVentana = 0;
+unsigned long ultimoSonido = 0;
+
+void color(int r, int g, int b) {
+  analogWrite(LED_R, r);
+  analogWrite(LED_G, g);
+  analogWrite(LED_B, b);
+}
+
+void mostrarEstado() {
+  if (estado == 0) color(0, 255, 0);
+  if (estado == 1) color(255, 90, 0);
+  if (estado == 2) color(255, 0, 0);
+}
+
+int leerLuz() {
+  long suma = 0;
+  analogRead(LUZ);
+  for (int i = 0; i < 10; i++) {
+    suma += analogRead(LUZ);
+  }
+  analogRead(SONIDO_AO);
+  return suma / 10;
+}
+
+// El sensor de agua solo recibe corriente mientras se lee, para que no se corroa
+int leerAgua() {
+  digitalWrite(AGUA_VCC, HIGH);
+  delay(10);
+  analogRead(AGUA);
+  long suma = 0;
+  for (int i = 0; i < 5; i++) {
+    suma += analogRead(AGUA);
+  }
+  digitalWrite(AGUA_VCC, LOW);
+  analogRead(SONIDO_AO);
+  return suma / 5;
+}
+
+// Manda un pitido que no se oye y mide cuanto tarda el eco en volver.
+// El sonido viaja mas rapido con calor, por eso usa la temperatura del DHT11.
+float leerDistancia() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(4);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long eco = pulseIn(ECHO, HIGH, ESPERA_ECO);
+  if (eco == 0) return SIN_ECO;
+  float cmPorMicro = 0.03313 + 0.0000606 * tempAire;
+  return eco * cmPorMicro / 2;
+}
+
+// La del medio de las tres ultimas, para que una lectura loca no cuente
+float distanciaMedia() {
+  float a = distancias[0], b = distancias[1], c = distancias[2];
+  return max(min(a, b), min(max(a, b), c));
+}
+
+// Promedio de las 10 ultimas temperaturas (20 segundos), para que un brinco no cuente
+float tempPromedio() {
+  if (cuantasTemps == 0) return NAN;
+  float suma = 0;
+  for (int i = 0; i < cuantasTemps; i++) suma += temps[i];
+  return suma / cuantasTemps;
+}
+
+void guardarTemp(float t) {
+  temps[turnoTemp] = t;
+  turnoTemp = (turnoTemp + 1) % MUESTRAS;
+  if (cuantasTemps < MUESTRAS) cuantasTemps++;
+}
+
+void ponerVentilador(bool encender) {
+  if (encender == ventilador) return;
+  ventilador = encender;
+  ultimoRele = millis();
+  digitalWrite(RELE, ventilador ? RELE_ENCENDIDO : !RELE_ENCENDIDO);
+  Serial.print("{\"evento\":\"ventilador\",\"valor\":");
+  Serial.print(ventilador ? 1 : 0);
+  Serial.println("}");
+}
+
+// Arranca al llegar al umbral y para un grado mas abajo.
+// Descansa 10 segundos entre cambios, para no gastar el rele.
+void revisarVentilador() {
+  if (enPrueba) {
+    if (millis() - inicioPrueba < TIEMPO_PRUEBA) return;
+    enPrueba = false;
+    ponerVentilador(false);
+    return;
+  }
+  // Sin temperatura confiable, el ventilador se queda apagado
+  if (cuantasTemps < 5 || fallasDht >= 5) {
+    ponerVentilador(false);
+    return;
+  }
+  if (ultimoRele > 0 && millis() - ultimoRele < DESCANSO_RELE) return;
+  float promedio = tempPromedio();
+  if (promedio >= umbralTemp) ponerVentilador(true);
+  if (promedio <= umbralTemp - MARGEN_TEMP) ponerVentilador(false);
+}
+
+void cambiarUmbral(float cuanto) {
+  umbralTemp = constrain(umbralTemp + cuanto, 15.0, 45.0);
+  Serial.print("{\"evento\":\"umbral\",\"valor\":");
+  Serial.print(umbralTemp, 1);
+  Serial.println("}");
+}
+
+byte aBcd(byte n) { return (n / 10) * 16 + n % 10; }
+byte deBcd(byte n) { return (n / 16) * 10 + n % 16; }
+
+byte diasDelMes(int anio, byte mes) {
+  if (mes == 2) return (anio % 4 == 0) ? 29 : 28;
+  if (mes == 4 || mes == 6 || mes == 9 || mes == 11) return 30;
+  return 31;
+}
+
+bool fechaValida(const Fecha& f) {
+  return f.anio >= 2025 && f.anio <= 2099 && f.mes >= 1 && f.mes <= 12 &&
+         f.dia >= 1 && f.dia <= diasDelMes(f.anio, f.mes) &&
+         f.hora < 24 && f.minuto < 60 && f.segundo < 60;
+}
+
+// Devuelve 1 si hay hora, 2 si el reloj contesta pero la perdio, 3 si no contesta
+int leerReloj(Fecha& f) {
+  Wire.beginTransmission(RELOJ);
+  Wire.write((byte)0);
+  if (Wire.endTransmission() != 0) return 3;
+  if (Wire.requestFrom(RELOJ, (byte)7) != 7) return 3;
+  byte seg = Wire.read();
+  f.minuto = deBcd(Wire.read() & 0x7F);
+  f.hora = deBcd(Wire.read() & 0x3F);
+  Wire.read();
+  f.dia = deBcd(Wire.read() & 0x3F);
+  f.mes = deBcd(Wire.read() & 0x1F);
+  f.anio = 2000 + deBcd(Wire.read());
+  f.segundo = deBcd(seg & 0x7F);
+  // El bit 7 de los segundos dice que el reloj esta parado
+  if ((seg & 0x80) || !fechaValida(f)) return 2;
+  return 1;
+}
+
+bool ponerReloj(const Fecha& f) {
+  Wire.beginTransmission(RELOJ);
+  Wire.write((byte)0);
+  Wire.write(aBcd(f.segundo));
+  Wire.write(aBcd(f.minuto));
+  Wire.write(aBcd(f.hora));
+  Wire.write((byte)1);
+  Wire.write(aBcd(f.dia));
+  Wire.write(aBcd(f.mes));
+  Wire.write(aBcd(f.anio - 2000));
+  return Wire.endTransmission() == 0;
+}
+
+void imprimirHora(const Fecha& f) {
+  char texto[24];
+  snprintf(texto, sizeof(texto), "%04d-%02d-%02dT%02d:%02d:%02d",
+           f.anio, f.mes, f.dia, f.hora, f.minuto, f.segundo);
+  Serial.print(texto);
+}
+
+void avisarReloj(const char* valor) {
+  Serial.print("{\"evento\":\"reloj\",\"valor\":\"");
+  Serial.print(valor);
+  Serial.println("\"}");
+}
+
+// La fecha en que la PC compilo este programa: "Dec 29 2026 10:05:30"
+Fecha fechaCompilado() {
+  const char* meses = "JanFebMarAprMayJunJulAugSepOctNovDec";
+  Fecha f;
+  f.mes = 1;
+  for (int i = 0; i < 12; i++) {
+    if (strncmp(COMPILADO, meses + i * 3, 3) == 0) f.mes = i + 1;
+  }
+  f.dia = atoi(COMPILADO + 4);
+  f.anio = atoi(COMPILADO + 7);
+  f.hora = atoi(COMPILADO + 12);
+  f.minuto = atoi(COMPILADO + 15);
+  // Se le suma lo que tarda en subir, sin pasarse del minuto 59
+  int seg = atoi(COMPILADO + 18) + SEGUNDOS_SUBIDA;
+  if (seg >= 60 && f.minuto < 59) { f.minuto++; seg -= 60; }
+  f.segundo = min(seg, 59);
+  return f;
+}
+
+// Con un programa recien subido, pone la hora de la PC. En los demas arranques
+// no toca el reloj: si perdio la hora, lo dice, porque la pila no esta sirviendo.
+void iniciarReloj() {
+  Wire.begin();
+  Wire.setWireTimeout(3000, true);
+  unsigned long huella = 5381;
+  for (const char* p = COMPILADO; *p; p++) huella = huella * 33 + *p;
+  unsigned long guardada = 0;
+  EEPROM.get(0, guardada);
+  if (guardada != huella && ponerReloj(fechaCompilado())) {
+    EEPROM.put(0, huella);
+    avisarReloj("puesto_en_hora");
+  }
+}
+
+// Lee la hora dos veces por segundo. Si algo falla, avisa una vez y los demas siguen
+void revisarReloj() {
+  if (millis() - ultimoReloj < 500) return;
+  ultimoReloj = millis();
+  int resultado = leerReloj(ahora);
+  hayHora = (resultado == 1);
+  if (resultado == avisoReloj) return;
+  avisoReloj = resultado;
+  if (resultado == 1) avisarReloj("bien");
+  if (resultado == 2) avisarReloj("perdio_la_hora");
+  if (resultado == 3) Serial.println("{\"error\":\"reloj\"}");
+}
+
+// Los registros del RC522 que hacen falta
+enum { R_ORDEN = 0x01, R_AVISOS = 0x04, R_ERROR = 0x06, R_DATOS = 0x09, R_CUANTOS = 0x0A,
+       R_BITS = 0x0D, R_CHOQUE = 0x0E, R_MODO = 0x11, R_TX = 0x12, R_RX = 0x13,
+       R_ANTENA = 0x14, R_ASK = 0x15, R_ANCHO = 0x24, R_RELOJ = 0x2A, R_DIVISOR = 0x2B,
+       R_ESPERA_H = 0x2C, R_ESPERA_L = 0x2D, R_VERSION = 0x37 };
+
+void linea(byte pin, bool alto) {
+  pinMode(pin, alto ? INPUT : OUTPUT);
+}
+
+byte pasarByte(byte sale) {
+  byte entra = 0;
+  for (int i = 7; i >= 0; i--) {
+    linea(LECTOR_MOSI, bitRead(sale, i));
+    linea(LECTOR_SCK, true);
+    entra = (entra << 1) | digitalRead(LECTOR_MISO);
+    linea(LECTOR_SCK, false);
+  }
+  return entra;
+}
+
+void escribirLector(byte registro, byte valor) {
+  linea(LECTOR_SDA, false);
+  pasarByte(registro << 1);
+  pasarByte(valor);
+  linea(LECTOR_SDA, true);
+}
+
+byte leerLector(byte registro) {
+  linea(LECTOR_SDA, false);
+  pasarByte(0x80 | (registro << 1));
+  byte valor = pasarByte(0);
+  linea(LECTOR_SDA, true);
+  return valor;
+}
+
+void prepararLector() {
+  escribirLector(R_ORDEN, 0x0F);
+  delay(50);
+  escribirLector(R_TX, 0);
+  escribirLector(R_RX, 0);
+  escribirLector(R_ANCHO, 0x26);
+  // Si ninguna tarjeta contesta en 5 ms, sigue con lo demas
+  escribirLector(R_RELOJ, 0x80);
+  escribirLector(R_DIVISOR, 0xA9);
+  escribirLector(R_ESPERA_H, 0);
+  escribirLector(R_ESPERA_L, 200);
+  escribirLector(R_ASK, 0x40);
+  escribirLector(R_MODO, 0x3D);
+  escribirLector(R_ANTENA, leerLector(R_ANTENA) | 0x03);
+}
+
+// Le habla a la tarjeta y guarda la respuesta. Devuelve cuantos bytes contesto
+byte hablarTarjeta(const byte* manda, byte cuantos, byte bits, byte* recibe, byte espacio) {
+  escribirLector(R_ORDEN, 0);
+  escribirLector(R_AVISOS, 0x7F);
+  escribirLector(R_CUANTOS, 0x80);
+  for (byte i = 0; i < cuantos; i++) escribirLector(R_DATOS, manda[i]);
+  escribirLector(R_BITS, bits);
+  escribirLector(R_ORDEN, 0x0C);
+  escribirLector(R_BITS, bits | 0x80);
+  unsigned long inicio = millis();
+  while (true) {
+    byte avisos = leerLector(R_AVISOS);
+    if (avisos & 0x30) break;
+    if ((avisos & 0x01) || millis() - inicio > 20) return 0;
+  }
+  if (leerLector(R_ERROR) & 0x1B) return 0;
+  byte llegaron = leerLector(R_CUANTOS);
+  if (llegaron > espacio) return 0;
+  for (byte i = 0; i < llegaron; i++) recibe[i] = leerLector(R_DATOS);
+  return llegaron;
+}
+
+// Pregunta si hay una tarjeta y le pide su numero. El quinto byte sirve para comprobarlo
+bool leerNumero() {
+  const byte llamar = 0x26;
+  const byte pedir[2] = {0x93, 0x20};
+  byte respuesta[2];
+  escribirLector(R_CHOQUE, leerLector(R_CHOQUE) & 0x7F);
+  if (hablarTarjeta(&llamar, 1, 7, respuesta, 2) != 2) return false;
+  if (hablarTarjeta(pedir, 2, 0, numero, 5) != 5) return false;
+  return (numero[0] ^ numero[1] ^ numero[2] ^ numero[3]) == numero[4];
+}
+
+int cuantasTarjetas() {
+  byte n = EEPROM.read(EE_CUANTAS);
+  return n <= MAX_TARJETAS ? n : 0;
+}
+
+bool tarjetaConocida() {
+  int total = cuantasTarjetas();
+  for (int i = 0; i < total; i++) {
+    int lugar = EE_TARJETAS + i * LARGO_NUMERO;
+    bool igual = true;
+    for (byte k = 0; igual && k < LARGO_NUMERO; k++) {
+      igual = EEPROM.read(lugar + k) == numero[k];
+    }
+    if (igual) return true;
+  }
+  return false;
+}
+
+void guardarTarjeta() {
+  int total = cuantasTarjetas();
+  int lugar = EE_TARJETAS + total * LARGO_NUMERO;
+  for (byte k = 0; k < LARGO_NUMERO; k++) EEPROM.update(lugar + k, numero[k]);
+  EEPROM.update(EE_CUANTAS, total + 1);
+}
+
+// De la tarjeta solo salen los 4 ultimos digitos, para no publicar el numero completo
+void avisarTarjeta(const char* valor, bool conNumero) {
+  Serial.print("{\"evento\":\"tarjeta\",\"valor\":\"");
+  Serial.print(valor);
+  Serial.print("\"");
+  if (conNumero) {
+    char fin[5];
+    snprintf(fin, sizeof(fin), "%02X%02X", numero[2], numero[3]);
+    Serial.print(",\"fin\":\"");
+    Serial.print(fin);
+    Serial.print("\"");
+  }
+  Serial.println("}");
+}
+
+void mensaje(const char* texto) {
+  avisoPantalla = texto;
+  inicioAviso = millis();
+}
+
+// Con la alarma sonando no pita, para no cortar la sirena
+void pitar(int tono, int dura) {
+  if (alarma) return;
+  tone(BOCINA, tono, dura);
+  ultimoSonido = millis();
+}
+
+// Baja la linea, la suelta y mira si la resistencia la sube.
+// 1: el cable y su resistencia estan bien. 0: esta en tierra o no llega a la resistencia
+int lineaSube(byte pin) {
+  linea(pin, false);
+  delayMicroseconds(20);
+  linea(pin, true);
+  delayMicroseconds(50);
+  return digitalRead(pin);
+}
+
+bool antenaPuesta() {
+  return (leerLector(R_ANTENA) & 0x03) == 0x03;
+}
+
+// Cada 3 segundos comprueba que el lector contesta y sigue configurado.
+// Con un cable mal puesto puede contestar cualquier cosa: por eso, despues de
+// prepararlo, mira si de verdad guardo lo que se le mando.
+void chequearLector() {
+  byte version = leerLector(R_VERSION);
+  bool contesta = version != 0x00 && version != 0xFF;
+  if (contesta && lectorBien && antenaPuesta()) return;
+  if (contesta) {
+    prepararLector();
+    contesta = antenaPuesta() && leerLector(R_VERSION) == version;
+  }
+  if (!contesta) {
+    lectorBien = false;
+    int sda = lineaSube(LECTOR_SDA);
+    int sck = lineaSube(LECTOR_SCK);
+    int mosi = lineaSube(LECTOR_MOSI);
+    linea(LECTOR_SCK, false);
+    // Avisa otra vez solo si cambio algo, para ir viendo el efecto de mover un cable
+    int resumen = version * 8 + sda * 4 + sck * 2 + mosi;
+    if (resumen != fallaAnterior) {
+      Serial.print("{\"error\":\"lector\",\"version\":");
+      Serial.print((int)version);
+      Serial.print(",\"sda\":");
+      Serial.print(sda);
+      Serial.print(",\"sck\":");
+      Serial.print(sck);
+      Serial.print(",\"mosi\":");
+      Serial.print(mosi);
+      Serial.println("}");
+    }
+    fallaAnterior = resumen;
+    return;
+  }
+  lectorBien = true;
+  fallaAnterior = -1;
+  Serial.print("{\"evento\":\"lector\",\"valor\":\"bien\",\"version\":");
+  Serial.print((int)version);
+  Serial.println("}");
+}
+
+void iniciarLector() {
+  linea(LECTOR_SDA, true);
+  linea(LECTOR_SCK, false);
+  linea(LECTOR_MOSI, true);
+  pinMode(LECTOR_MISO, INPUT);
+  chequearLector();
+  ultimoChequeo = millis();
+}
+
+void moverA(bool abrir);
+
+void revisarTarjetas() {
+  if (registrando && millis() - inicioRegistro >= TIEMPO_REGISTRO) {
+    registrando = false;
+    avisarTarjeta("no_llego", false);
+  }
+  // Mientras el servo se mueve no lee, para que el movimiento salga parejo
+  if (servoActivo) return;
+  if (millis() - ultimoChequeo >= CADA_CHEQUEO) {
+    ultimoChequeo = millis();
+    chequearLector();
+  }
+  if (!lectorBien || millis() - ultimaTarjeta < CADA_TARJETA) return;
+  ultimaTarjeta = millis();
+  // Una tarjeta quieta sobre el lector cuenta una sola vez, hasta que la retiren
+  if (hayTarjeta && millis() - ultimaVista > TARJETA_FUERA) hayTarjeta = false;
+  if (!leerNumero()) return;
+  ultimaVista = millis();
+  if (hayTarjeta) return;
+  hayTarjeta = true;
+
+  // Las de numero largo empiezan por 0x88 y aqui solo llegaria una parte
+  if (numero[0] == 0x88) {
+    avisarTarjeta("tipo_no_admitido", false);
+    mensaje("NO AUTORIZADA");
+    pitar(300, 700);
+    return;
+  }
+
+  bool conocida = tarjetaConocida();
+  if (registrando) {
+    registrando = false;
+    if (conocida) {
+      avisarTarjeta("ya_estaba", true);
+      mensaje("YA ESTABA");
+    } else if (cuantasTarjetas() >= MAX_TARJETAS) {
+      avisarTarjeta("no_caben_mas", true);
+      mensaje("NO CABEN MAS");
+    } else {
+      guardarTarjeta();
+      avisarTarjeta("guardada", true);
+      mensaje("GUARDADA");
+    }
+    pitar(2000, 400);
+    return;
+  }
+  avisarTarjeta(conocida ? "autorizada" : "rechazada", true);
+  mensaje(conocida ? "BIENVENIDO" : "NO AUTORIZADA");
+  pitar(conocida ? 2500 : 300, conocida ? 150 : 700);
+  if (conocida) moverA(true);
+}
+
+// Escribe una fila de 16 letras, solo si cambio, para que la pantalla no parpadee
+void escribirFila(int fila, const char* texto, char* anterior) {
+  char nueva[17];
+  snprintf(nueva, sizeof(nueva), "%-16s", texto);
+  if (strcmp(nueva, anterior) == 0) return;
+  strcpy(anterior, nueva);
+  lcd.setCursor(0, fila);
+  lcd.print(nueva);
+}
+
+// Si un falso contacto revuelve las letras, esto las recupera solo
+void repararPantalla() {
+  lcd.begin(16, 2);
+  fila0[0] = 0;
+  fila1[0] = 0;
+}
+
+void mostrarPantalla(int mov) {
+  char texto[40];
+  char numero[12];
+
+  float promedio = tempPromedio();
+  if (isnan(tempUltima) || isnan(promedio)) {
+    snprintf(texto, sizeof(texto), "--.-C --%% MOV %s", mov ? "SI" : "NO");
+  } else {
+    dtostrf(promedio, 4, 1, numero);
+    snprintf(texto, sizeof(texto), "%sC %d%% MOV %s", numero, (int)humUltima, mov ? "SI" : "NO");
+  }
+  escribirFila(0, texto, fila0);
+
+  float dist = distanciaMedia();
+  if (hayAgua) {
+    snprintf(texto, sizeof(texto), "!! HAY AGUA !!");
+  } else if (registrando) {
+    snprintf(texto, sizeof(texto), "ACERCA TARJETA");
+  } else if (avisoPantalla && millis() - inicioAviso < TIEMPO_AVISO) {
+    snprintf(texto, sizeof(texto), "%s", avisoPantalla);
+  } else if (abierta) {
+    snprintf(texto, sizeof(texto), "PUERTA ABIERTA");
+  } else if (ventilador) {
+    snprintf(texto, sizeof(texto), "VENTILADOR ON");
+  } else if (hayHora && (millis() / 4000) % 2) {
+    // Cuatro segundos la distancia y cuatro la hora
+    snprintf(texto, sizeof(texto), "%02d/%02d  %02d:%02d:%02d",
+             ahora.dia, ahora.mes, ahora.hora, ahora.minuto, ahora.segundo);
+  } else if (dist >= SIN_ECO) {
+    snprintf(texto, sizeof(texto), "---cm %s", NOMBRES[estado]);
+  } else {
+    dtostrf(dist, 1, 1, numero);
+    snprintf(texto, sizeof(texto), "%scm %s", numero, NOMBRES[estado]);
+  }
+  escribirFila(1, texto, fila1);
+}
+
+// Cada corte tiene un margen, para que el nivel no brinque cuando la luz esta en el borde
+int clasificarLuz(int valor, int actual) {
+  int corteOscuro = (actual == 0) ? 880 : 920;
+  int corteFuerte = (actual == 2) ? 340 : 300;
+  if (valor > corteOscuro) return 0;
+  if (valor < corteFuerte) return 2;
+  return 1;
+}
+
+void moverA(bool abrir) {
+  if (abrir) momentoAbierta = millis();
+  if (abrir == abierta) return;
+  abierta = abrir;
+  if (!servoActivo) {
+    cerradura.write(angulo);
+    cerradura.attach(SERVO);
+    servoActivo = true;
+  }
+  ultimoPaso = millis();
+  Serial.print("{\"evento\":\"puerta\",\"valor\":\"");
+  Serial.print(abierta ? "abierta" : "cerrada");
+  Serial.println("\"}");
+}
+
+// Mueve el servo de a poquito, sin delay(), y lo suelta al llegar para que no tiemble
+void revisarCerradura() {
+  if (abierta && millis() - momentoAbierta >= TIEMPO_ABIERTA) moverA(false);
+  if (!servoActivo) return;
+
+  int meta = abierta ? ANGULO_ABIERTA : ANGULO_CERRADA;
+  if (angulo == meta) {
+    if (millis() - ultimoPaso >= 400) {
+      cerradura.detach();
+      servoActivo = false;
+    }
+    return;
+  }
+  if (millis() - ultimoPaso < PASO_SERVO) return;
+  ultimoPaso = millis();
+  int paso = constrain(meta - angulo, -2, 2);
+  angulo += paso;
+  cerradura.write(angulo);
+}
+
+// Orden completa: T2026-12-29 10:05:30
+void ponerHoraEscrita() {
+  int a, m, d, h, mi, sg;
+  Fecha f;
+  bool bien = sscanf(ordenHora, "%d-%d-%d %d:%d:%d", &a, &m, &d, &h, &mi, &sg) == 6;
+  if (bien) {
+    bien = m > 0 && m < 13 && d > 0 && d < 32 && h >= 0 && h < 24 && mi >= 0 && mi < 60 && sg >= 0 && sg < 60;
+    f.anio = a; f.mes = m; f.dia = d; f.hora = h; f.minuto = mi; f.segundo = sg;
+  }
+  if (bien && fechaValida(f) && ponerReloj(f)) avisarReloj("puesto_en_hora");
+  else avisarReloj("orden_mala");
+}
+
+// Desde la PC: 'a' abre, 'c' cierra, 'v' prueba el ventilador 5 segundos,
+// '+' y '-' suben y bajan medio grado la temperatura de arranque,
+// 'n' guarda la proxima tarjeta, 'b' borra todas las tarjetas,
+// y T2026-12-29 10:05:30 pone el reloj en hora
+void leerOrdenes() {
+  while (Serial.available() > 0) {
+    char orden = Serial.read();
+    if (letrasHora >= 0) {
+      bool fin = (orden == '\n' || orden == '\r');
+      if (!fin && letrasHora < 20) ordenHora[letrasHora++] = orden;
+      if (fin) {
+        ordenHora[letrasHora] = 0;
+        letrasHora = -1;
+        ponerHoraEscrita();
+      }
+      continue;
+    }
+    if (orden == 'T') { letrasHora = 0; continue; }
+    if (orden == 'a') moverA(true);
+    if (orden == 'c') moverA(false);
+    if (orden == 'v') {
+      enPrueba = true;
+      inicioPrueba = millis();
+      ponerVentilador(true);
+    }
+    if (orden == 'n') {
+      registrando = true;
+      inicioRegistro = millis();
+      avisarTarjeta("acerca_una", false);
+    }
+    if (orden == 'b') {
+      registrando = false;
+      EEPROM.update(EE_CUANTAS, 0);
+      avisarTarjeta("todas_borradas", false);
+    }
+    if (orden == '+') cambiarUmbral(0.5);
+    if (orden == '-') cambiarUmbral(-0.5);
+  }
+}
+
+void avisarBoton() {
+  mostrarEstado();
+  Serial.print("{\"evento\":\"boton\",\"estado\":\"");
+  Serial.print(NOMBRES[estado]);
+  Serial.println("\"}");
+}
+
+void encenderAlarma() {
+  alarma = true;
+  ultimoTono = millis() - CADA_TONO;
+  Serial.println("{\"evento\":\"alarma\",\"valor\":1}");
+}
+
+void apagarAlarma() {
+  alarma = false;
+  noTone(BOCINA);
+  Serial.println("{\"evento\":\"alarma\",\"valor\":0}");
+}
+
+void matrizEnviar(byte registro, byte dato) {
+  digitalWrite(MATRIZ_CS, LOW);
+  shiftOut(MATRIZ_DIN, MATRIZ_CLK, MSBFIRST, registro);
+  shiftOut(MATRIZ_DIN, MATRIZ_CLK, MSBFIRST, dato);
+  digitalWrite(MATRIZ_CS, HIGH);
+}
+
+void iniciarMatriz() {
+  matrizEnviar(0x0F, 0);
+  matrizEnviar(0x09, 0);
+  matrizEnviar(0x0B, 7);
+  matrizEnviar(0x0A, BRILLO);
+  matrizEnviar(0x0C, 1);
+  iconoActual = -1;
+}
+
+bool punto(int icono, int fila, int col) {
+  if (ESPEJO) col = 7 - col;
+  for (int i = 0; i < GIRO; i++) {
+    int f = fila;
+    fila = 7 - col;
+    col = f;
+  }
+  return bitRead(ICONOS[icono][fila], 7 - col);
+}
+
+void dibujar(int icono) {
+  if (icono == iconoActual) return;
+  iconoActual = icono;
+  for (int fila = 0; fila < 8; fila++) {
+    byte linea = 0;
+    for (int col = 0; col < 8; col++) {
+      if (punto(icono, fila, col)) bitSet(linea, 7 - col);
+    }
+    matrizEnviar(fila + 1, linea);
+  }
+}
+
+// El agua manda sobre el semaforo; con la sirena sonando, el icono parpadea
+void mostrarIcono() {
+  int icono = CARITA;
+  if (hayAgua) icono = GOTA;
+  else if (abierta) icono = CANDADO;
+  else if (estado == 1) icono = ALERTA;
+  else if (estado == 2) icono = EQUIS;
+  if (alarma && (millis() / 400) % 2) icono = VACIO;
+  dibujar(icono);
+}
+
+// Alterna dos tonos sin delay(), para que los sensores sigan leyendo
+void sonarAlarma() {
+  if (!alarma || millis() - ultimoTono < CADA_TONO) return;
+  ultimoTono = millis();
+  tonoAgudo = !tonoAgudo;
+  tone(BOCINA, tonoAgudo ? 2400 : 1800);
+}
+
+// Alarma: sube con dos lecturas mojadas seguidas y baja con dos por debajo del corte bajo
+void revisarAgua(int valor) {
+  bool cambia = hayAgua ? (valor < AGUA_BAJA) : (valor >= AGUA_ALTA);
+  vecesAgua = cambia ? vecesAgua + 1 : 0;
+  if (vecesAgua < 2) return;
+
+  vecesAgua = 0;
+  hayAgua = !hayAgua;
+  if (hayAgua) {
+    estado = 2;
+    mostrarEstado();
+    encenderAlarma();
+  }
+  Serial.print("{\"evento\":\"inundacion\",\"valor\":");
+  Serial.print(hayAgua ? 1 : 0);
+  Serial.println("}");
+}
+
+void setup() {
+  digitalWrite(RELE, !RELE_ENCENDIDO);
+  pinMode(RELE, OUTPUT);
+  Serial.begin(115200);
+  Serial.println("{\"evento\":\"arranque\",\"lab\":14}");
+  pinMode(PIRPIN, INPUT);
+  pinMode(BOTON, INPUT_PULLUP);
+  pinMode(LED_R, OUTPUT);
+  pinMode(LED_G, OUTPUT);
+  pinMode(LED_B, OUTPUT);
+  pinMode(BOCINA, OUTPUT);
+  pinMode(AGUA_VCC, OUTPUT);
+  digitalWrite(AGUA_VCC, LOW);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  digitalWrite(TRIG, LOW);
+  pinMode(MATRIZ_DIN, OUTPUT);
+  pinMode(MATRIZ_CLK, OUTPUT);
+  pinMode(MATRIZ_CS, OUTPUT);
+  digitalWrite(MATRIZ_CS, HIGH);
+  iniciarMatriz();
+  dibujar(LETRA_F);
+  cerradura.write(angulo);
+  cerradura.attach(SERVO);
+  servoActivo = true;
+  dht.begin();
+  iniciarReloj();
+  iniciarLector();
+  lcd.begin(16, 2);
+  lcd.print("Vertex Guardian");
+  lcd.setCursor(0, 1);
+  lcd.print("Arrancando...");
+
+  tone(BOCINA, 2000, 150);
+  color(255, 0, 0); delay(700);
+  color(0, 255, 0); delay(700);
+  color(0, 0, 255); delay(700);
+  mostrarEstado();
+
+  luz = leerLuz();
+  nivelLuz = clasificarLuz(luz, 1);
+  candidato = nivelLuz;
+  inicioVentana = millis();
+}
+
+void loop() {
+  sonarAlarma();
+  mostrarIcono();
+  revisarCerradura();
+  leerOrdenes();
+  revisarVentilador();
+  revisarReloj();
+  revisarTarjetas();
+
+  int s = analogRead(SONIDO_AO);
+  if (s < sonMin) sonMin = s;
+  if (s > sonMax) sonMax = s;
+
+  if (millis() - inicioVentana >= VENTANA) {
+    int golpe = sonMax - sonMin;
+    if (golpe > ruidoMax) ruidoMax = golpe;
+    // Con la alarma sonando no avisa ruidos, porque se oiria a si misma
+    if (!alarma && golpe > UMBRAL_SONIDO && millis() - ultimoSonido > PAUSA_SONIDO) {
+      ultimoSonido = millis();
+      Serial.print("{\"evento\":\"sonido\",\"nivel\":");
+      Serial.print(golpe);
+      Serial.println("}");
+    }
+    sonMin = 1023;
+    sonMax = 0;
+    inicioVentana = millis();
+  }
+
+  int lectura = digitalRead(BOTON);
+  if (lectura != lecturaAnterior) {
+    ultimoCambio = millis();
+    lecturaAnterior = lectura;
+  }
+  if (millis() - ultimoCambio > REBOTE && lectura != botonEstable) {
+    botonEstable = lectura;
+    if (botonEstable == LOW) {
+      inicioPulsacion = millis();
+      pulsacionUsada = false;
+      if (alarma) {
+        apagarAlarma();
+        estado = 0;
+        pulsacionUsada = true;
+        avisarBoton();
+      }
+    } else if (!pulsacionUsada) {
+      estado = (estado + 1) % 3;
+      avisarBoton();
+    }
+  }
+
+  // Toque corto: cambia el semaforo. Apretado un segundo: abre o cierra la puerta
+  if (botonEstable == LOW && !pulsacionUsada && millis() - inicioPulsacion >= BOTON_LARGO) {
+    pulsacionUsada = true;
+    moverA(!abierta);
+  }
+
+  int mov = digitalRead(PIRPIN);
+  if (mov != movAnterior) {
+    movAnterior = mov;
+    Serial.print("{\"evento\":\"movimiento\",\"valor\":");
+    Serial.print(mov);
+    Serial.println("}");
+  }
+
+  if (millis() - ultimaLuz >= 200) {
+    ultimaLuz = millis();
+    luz = leerLuz();
+    int nuevo = clasificarLuz(luz, nivelLuz);
+    if (nuevo == candidato) {
+      if (veces < 3) veces++;
+    } else {
+      candidato = nuevo;
+      veces = 1;
+    }
+    if (veces >= 3 && candidato != nivelLuz) {
+      nivelLuz = candidato;
+      Serial.print("{\"evento\":\"luz\",\"nivel\":\"");
+      Serial.print(NIVELES[nivelLuz]);
+      Serial.println("\"}");
+    }
+  }
+
+  if (millis() - ultimaDistancia >= CADA_DISTANCIA) {
+    ultimaDistancia = millis();
+    distancias[turno] = leerDistancia();
+    turno = (turno + 1) % 3;
+  }
+
+  if (millis() - ultimaLectura >= INTERVALO) {
+    ultimaLectura = millis();
+    float h = dht.readHumidity();
+    float t = dht.readTemperature();
+    int agua = leerAgua();
+    revisarAgua(agua);
+
+    // Si el DHT11 falla, avisa una vez y los demas sensores siguen saliendo
+    bool falla = isnan(h) || isnan(t);
+    if (falla && !dhtFalla) Serial.println("{\"error\":\"dht11\"}");
+    dhtFalla = falla;
+    if (falla) {
+      if (fallasDht < 5) fallasDht++;
+    } else {
+      fallasDht = 0;
+      tempAire = t;
+      guardarTemp(t);
+    }
+    tempUltima = t;
+    humUltima = h;
+    float dist = distanciaMedia();
+    float promedio = tempPromedio();
+
+    Serial.print("{\"hora\":");
+    if (hayHora) {
+      Serial.print("\"");
+      imprimirHora(ahora);
+      Serial.print("\"");
+    } else {
+      Serial.print("null");
+    }
+    Serial.print(",\"temp_c\":");
+    if (falla) Serial.print("null"); else Serial.print(t, 1);
+    Serial.print(",\"temp_prom\":");
+    if (isnan(promedio)) Serial.print("null"); else Serial.print(promedio, 1);
+    Serial.print(",\"hum\":");
+    if (falla) Serial.print("null"); else Serial.print(h, 1);
+    Serial.print(",\"mov\":");
+    Serial.print(mov);
+    Serial.print(",\"luz\":\"");
+    Serial.print(NIVELES[nivelLuz]);
+    Serial.print("\",\"luz_n\":");
+    Serial.print(luz);
+    Serial.print(",\"ruido\":");
+    Serial.print(ruidoMax);
+    Serial.print(",\"agua\":");
+    Serial.print(agua);
+    Serial.print(",\"dist_cm\":");
+    if (dist >= SIN_ECO) {
+      Serial.print("null");
+    } else {
+      Serial.print(dist, 1);
+    }
+    Serial.print(",\"alarma\":");
+    Serial.print(alarma ? 1 : 0);
+    Serial.print(",\"puerta\":\"");
+    Serial.print(abierta ? "abierta" : "cerrada");
+    Serial.print("\",\"ventilador\":");
+    Serial.print(ventilador ? 1 : 0);
+    Serial.print(",\"lector\":");
+    Serial.print(lectorBien ? 1 : 0);
+    Serial.print(",\"umbral\":");
+    Serial.print(umbralTemp, 1);
+    Serial.print(",\"estado\":\"");
+    Serial.print(NOMBRES[estado]);
+    Serial.println("\"}");
+    ruidoMax = 0;
+  }
+
+  if (millis() - ultimaReparacion >= REPARAR_PANTALLA) {
+    ultimaReparacion = millis();
+    repararPantalla();
+    iniciarMatriz();
+    mostrarPantalla(mov);
+  }
+
+  if (millis() - ultimaPantalla >= CADA_PANTALLA) {
+    ultimaPantalla = millis();
+    mostrarPantalla(mov);
+  }
+}

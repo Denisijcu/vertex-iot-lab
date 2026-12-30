@@ -6,7 +6,7 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 12 aprobados; el 13 funciona y falta probar su pila. La parte de Python, MQTT, MCP e IA todavía no está escrita.
+> **Estado: en construcción.** Labs 1 al 12 y el 14 aprobados; el 13 funciona y falta probar su pila. La parte de Python, MQTT, MCP e IA todavía no está escrita.
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 
@@ -27,13 +27,14 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 11 | Cerradura (servo) | [11_cerradura](labs/11_cerradura/11_cerradura.ino) | Aprobado |
 | 12 | Ventilador (relé y motor) | [12_ventilador](labs/12_ventilador/12_ventilador.ino) | Aprobado |
 | 13 | Reloj (DS1307) | [13_reloj](labs/13_reloj/13_reloj.ino) | Funciona; falta probar la pila |
-| 14 a 24 | RFID, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
+| 14 | Tarjetas (RC522) | [14_tarjetas](labs/14_tarjetas/14_tarjetas.ino) | Aprobado |
+| 15 a 24 | Doble factor, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
 
-Cada lab incluye todo lo anterior: el 13 lee los siete sensores con la hora de cada lectura, los muestra en la pantalla y la matriz, suena si hay agua, mueve la cerradura y manda el relé del ventilador. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
+Cada lab incluye todo lo anterior: el 14 lee los siete sensores con la hora de cada lectura, los muestra en la pantalla y la matriz, suena si hay agua, abre la cerradura con una tarjeta y manda el relé del ventilador. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
 
 ## Esquema eléctrico
 
-![Esquema eléctrico de los labs 1 a 13](docs/img/esquema_electrico.es.png)
+![Esquema eléctrico de los labs 1 a 14](docs/img/esquema_electrico.es.png)
 
 También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuentes/esquema.py](docs/fuentes/esquema.py).
 
@@ -52,6 +53,7 @@ También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuente
 | Distancia HC-SR04 (Trig, Echo) | 24, 25 |
 | Bocina | 8, con 220 Ω en serie |
 | Reloj DS1307 (SDA, SCL) | 20, 21 |
+| Lector RC522 (MISO, MOSI, SCK, SDA) | 50, 51, 52, 53, a 3.3 V |
 | Servo SG90 | 10, con fuente aparte de 5 V |
 | Relé HW-482 (S) | 26, con la fuente aparte de 5 V |
 | Matriz 8x8 MAX7219 (DIN, CLK, CS) | 36, 37, 38 |
@@ -71,7 +73,7 @@ El 5V y el GND del Mega van a los rieles de la protoboard, y los sensores se ali
 Una línea de estado cada 2 segundos:
 
 ```json
-{"hora":"2026-12-29T10:18:12","temp_c":24.8,"temp_prom":24.9,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"alarma":0,"puerta":"cerrada","ventilador":0,"umbral":28.0,"estado":"verde"}
+{"hora":"2026-12-29T10:18:12","temp_c":24.8,"temp_prom":24.9,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"alarma":0,"puerta":"cerrada","ventilador":0,"lector":1,"umbral":28.0,"estado":"verde"}
 ```
 
 Y un evento en el momento en que algo cambia:
@@ -86,7 +88,9 @@ Y un evento en el momento en que algo cambia:
 {"evento":"puerta","valor":"abierta"}
 {"evento":"ventilador","valor":1}
 {"evento":"reloj","valor":"puesto_en_hora"}
-{"evento":"arranque","lab":13}
+{"evento":"lector","valor":"bien","version":146}
+{"evento":"tarjeta","valor":"autorizada","fin":"A3F1"}
+{"evento":"arranque","lab":14}
 {"error":"dht11"}
 ```
 
@@ -97,6 +101,12 @@ Para abrir la puerta, escribe `a` en el Serial Monitor o aprieta el botón un se
 El ventilador arranca cuando `temp_prom`, el promedio de 10 lecturas, llega a `umbral`, y para un grado más abajo. Con `v` se prueba 5 segundos; con `+` y `-` se cambia el umbral medio grado.
 
 El reloj toma la hora de la PC la primera vez que se sube el programa, y puede quedar unos minutos atrás. Para ponerlo exacto, manda la fecha y la hora con una T delante: `T2026-12-29 10:18:12`. Si pierde la hora, sale `perdio_la_hora` y `"hora":null`; la pila es una CR1220.
+
+Para guardar una tarjeta, escribe `n` y acércala antes de 15 segundos. Caben cuatro, y quedan guardadas sin corriente; con `b` se borran todas. Una tarjeta guardada abre la puerta y las demás salen como `rechazada`. `fin` son los cuatro últimos dígitos de su número. Ese número se puede copiar: no uses este lector solo para proteger una puerta de verdad.
+
+Si el lector no contesta sale `{"error":"lector",...}` con `sda`, `sck` y `mosi`: el que esté en 0 es el cable que hay que revisar.
+
+**El RC522 trabaja a 3.3 V.** SDA, SCK y MOSI llevan una resistencia de 1 kΩ a 3.3 V, y RST va directo a 3.3 V. El programa solo baja esas líneas o las suelta, y nunca les manda 5 V. No lo cambies por la librería MFRC522 con este cableado: esa sí manda 5 V.
 
 Al abrir el puerto puede salir alguna línea cortada o con símbolos. Quien lea el puerto debe descartar lo que no sea JSON válido.
 

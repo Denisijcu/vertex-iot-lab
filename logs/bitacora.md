@@ -26,7 +26,8 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 11 | Cerradura (servo) | Aprobado, 28-dic-2026 |
 | 12 | Ventilador (relé y motor) | Aprobado, 29-dic-2026 |
 | 13 | Hora exacta (DS1307) | Funciona, 29-dic-2026; falta probar la pila |
-| 14 | Tarjetas (RC522) | Siguiente |
+| 14 | Tarjetas (RC522) | Aprobado, 30-dic-2026 |
+| 15 | Doble factor (tarjeta y teclado) | Siguiente |
 
 ---
 
@@ -268,10 +269,24 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - **Falta la prueba de aprobado:** desconectar el USB un minuto y ver si conserva la hora. Denis decidió seguir sin hacerla.
 - Esquema eléctrico, Rev. D: se añade el reloj.
 
+## [2026-12-29 21:39 – 2026-12-30 01:18 EST] — Lab 14: tarjetas
+
+- Lector RFID-RC522, tarjeta blanca y llavero azul. SDA al 53, SCK al 52, MOSI al 51, MISO al 50. IRQ no se usa.
+- **Error de Claude:** el primer cableado llevaba 12 resistencias en filas vecinas. No cabían y los alambres iban a hacer un corto [foto]. Denis lo vio antes de poner el lector y no se dañó nada. Perdió cerca de una hora.
+- Diseño nuevo: 3 resistencias de 1 kΩ, de SDA, SCK y MOSI a 3.3 V, y RST directo a 3.3 V. El programa solo baja las líneas o las suelta, así que el lector nunca recibe 5 V. No usa librería.
+- **Segundo error de Claude:** el código decía `bien` con versión 238 [serial]. No era una versión: era el eco de lo que mandaba el Mega. Se corrigió para que compruebe lo que escribe y diga qué cable falla. La simulación con SDA en tierra da el mismo 238 [simulado].
+- 01:12:27: el lector contesta 146, su versión verdadera [serial]. Quedó estable después de revisar los cables. **No se sabe qué cable era:** Denis no lo ha dicho.
+- 01:15: lee la tarjeta blanca cinco veces, siempre con el mismo número [serial]. Todavía sin guardar, la rechaza.
+- 01:16:44: tarjeta blanca guardada [serial]. Después la pantalla dice BIENVENIDO, según Denis.
+- 01:17:49 y 01:18:26: el llavero azul sale rechazado las dos veces y la puerta sigue cerrada [serial].
+- **Aprobado:** reconoce la suya y rechaza otra.
+- Esquema eléctrico, Rev. E: se añade el lector y el 3.3 V.
+
 ---
 
 ## Deudas
 
+- [ ] Lab 14: confirmar que el servo se mueve con la tarjeta blanca, con el OUTPUT encendido, y anotar qué cable fallaba.
 - [ ] Lab 13: probar la pila. Basta con mirar la hora la próxima vez que se desconecte el USB, antes de subir otro código.
 - [x] Lab 12: el ventilador gira y la pantalla volvió. Confirmado por Denis, 29-dic 09:33. Falta anotar los amperes y qué cable era.
 - [ ] Ver si el error `dht11` se repite cada vez que arranca el motor.

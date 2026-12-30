@@ -2,7 +2,7 @@
 
 26 dic 2026 · Denis Sánchez Leyva · Vertex Coders LLC
 
-Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua), 7 (distancia), 8 (pantalla), 9 (alarma), 10 (iconos), 11 (cerradura) y 12 (ventilador) están aprobados. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
+Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua), 7 (distancia), 8 (pantalla), 9 (alarma), 10 (iconos), 11 (cerradura), 12 (ventilador) y 14 (tarjetas) están aprobados. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
 
 ## Cómo se trabaja cada lab
 
@@ -73,7 +73,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 | Corriente del sensor de agua | 27 |
 | LCD (RS, E, D4 a D7) | 30, 31, 32 a 35 |
 | Matriz 8x8 (DIN, CLK, CS) | 36, 37, 38 |
-| RFID (RST, MISO, MOSI, SCK, SDA) | 49, 50, 51, 52, 53 |
+| RFID (MISO, MOSI, SCK, SDA) | 50, 51, 52, 53 |
 | Agua, luz, sonido, termistor | A0, A1, A2, A3 (salida DO del sonido en 28) |
 | Joystick (X, Y) | A4, A5 |
 | Teclado de membrana | A8 a A15 |
@@ -82,7 +82,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 
 - El DS1307 y el GY-521 usan la misma dirección I2C (0x68). El pin AD0 del GY-521 va a 3.3 V para pasarlo a 0x69.
 - El receptor IR y la función `tone()` de la bocina comparten el Timer 2. No se usan en el mismo programa.
-- El RC522 trabaja a 3.3 V y el Mega a 5 V. Las líneas RST, MOSI, SCK y SDA llevan un divisor de resistencias.
+- El RC522 trabaja a 3.3 V y el Mega a 5 V. MOSI, SCK y SDA llevan 1 kΩ a 3.3 V, RST va directo a 3.3 V, y el programa nunca manda 5 V.
 - El sensor de agua se corroe si está siempre encendido. El pin 27 le da corriente solo al leer.
 
 ## Los labs

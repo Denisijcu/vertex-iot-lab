@@ -23,6 +23,10 @@
 #define MATRIZ_DIN 36
 #define MATRIZ_CLK 37
 #define MATRIZ_CS 38
+#define LECTOR_MISO 50
+#define LECTOR_MOSI 51
+#define LECTOR_SCK 52
+#define LECTOR_SDA 53
 
 DHT dht(DHTPIN, DHTTYPE);
 LiquidCrystal lcd(30, 31, 32, 33, 34, 35);
@@ -127,6 +131,31 @@ int avisoReloj = 0;
 unsigned long ultimoReloj = 0;
 char ordenHora[21];
 int letrasHora = -1;
+
+// Lector RC522, a 3.3 V. El Mega nunca le manda 5 V: para un 0 baja la linea,
+// y para un 1 la suelta y la resistencia de 1k la sube a 3.3 V.
+// Por eso no usa la libreria SPI, que si manda 5 V. No la cambies por ella.
+// Las tarjetas se guardan en la EEPROM: en la 16 cuantas hay, y desde la 17 cada una
+const int MAX_TARJETAS = 4;
+const int EE_CUANTAS = 16;
+const int EE_TARJETAS = 17;
+const byte LARGO_NUMERO = 4;
+const unsigned long CADA_TARJETA = 250;
+const unsigned long CADA_CHEQUEO = 3000;
+const unsigned long TIEMPO_REGISTRO = 15000;
+const unsigned long TIEMPO_AVISO = 2500;
+const unsigned long TARJETA_FUERA = 1000;
+byte numero[5];
+bool hayTarjeta = false;
+unsigned long ultimaVista = 0;
+bool lectorBien = false;
+int fallaAnterior = -1;
+bool registrando = false;
+unsigned long inicioRegistro = 0;
+unsigned long ultimaTarjeta = 0;
+unsigned long ultimoChequeo = 0;
+unsigned long inicioAviso = 0;
+const char* avisoPantalla = NULL;
 
 const unsigned long REPARAR_PANTALLA = 5000;
 unsigned long ultimaReparacion = 0;
@@ -355,6 +384,259 @@ void revisarReloj() {
   if (resultado == 3) Serial.println("{\"error\":\"reloj\"}");
 }
 
+// Los registros del RC522 que hacen falta
+enum { R_ORDEN = 0x01, R_AVISOS = 0x04, R_ERROR = 0x06, R_DATOS = 0x09, R_CUANTOS = 0x0A,
+       R_BITS = 0x0D, R_CHOQUE = 0x0E, R_MODO = 0x11, R_TX = 0x12, R_RX = 0x13,
+       R_ANTENA = 0x14, R_ASK = 0x15, R_ANCHO = 0x24, R_RELOJ = 0x2A, R_DIVISOR = 0x2B,
+       R_ESPERA_H = 0x2C, R_ESPERA_L = 0x2D, R_VERSION = 0x37 };
+
+void linea(byte pin, bool alto) {
+  pinMode(pin, alto ? INPUT : OUTPUT);
+}
+
+byte pasarByte(byte sale) {
+  byte entra = 0;
+  for (int i = 7; i >= 0; i--) {
+    linea(LECTOR_MOSI, bitRead(sale, i));
+    linea(LECTOR_SCK, true);
+    entra = (entra << 1) | digitalRead(LECTOR_MISO);
+    linea(LECTOR_SCK, false);
+  }
+  return entra;
+}
+
+void escribirLector(byte registro, byte valor) {
+  linea(LECTOR_SDA, false);
+  pasarByte(registro << 1);
+  pasarByte(valor);
+  linea(LECTOR_SDA, true);
+}
+
+byte leerLector(byte registro) {
+  linea(LECTOR_SDA, false);
+  pasarByte(0x80 | (registro << 1));
+  byte valor = pasarByte(0);
+  linea(LECTOR_SDA, true);
+  return valor;
+}
+
+void prepararLector() {
+  escribirLector(R_ORDEN, 0x0F);
+  delay(50);
+  escribirLector(R_TX, 0);
+  escribirLector(R_RX, 0);
+  escribirLector(R_ANCHO, 0x26);
+  // Si ninguna tarjeta contesta en 5 ms, sigue con lo demas
+  escribirLector(R_RELOJ, 0x80);
+  escribirLector(R_DIVISOR, 0xA9);
+  escribirLector(R_ESPERA_H, 0);
+  escribirLector(R_ESPERA_L, 200);
+  escribirLector(R_ASK, 0x40);
+  escribirLector(R_MODO, 0x3D);
+  escribirLector(R_ANTENA, leerLector(R_ANTENA) | 0x03);
+}
+
+// Le habla a la tarjeta y guarda la respuesta. Devuelve cuantos bytes contesto
+byte hablarTarjeta(const byte* manda, byte cuantos, byte bits, byte* recibe, byte espacio) {
+  escribirLector(R_ORDEN, 0);
+  escribirLector(R_AVISOS, 0x7F);
+  escribirLector(R_CUANTOS, 0x80);
+  for (byte i = 0; i < cuantos; i++) escribirLector(R_DATOS, manda[i]);
+  escribirLector(R_BITS, bits);
+  escribirLector(R_ORDEN, 0x0C);
+  escribirLector(R_BITS, bits | 0x80);
+  unsigned long inicio = millis();
+  while (true) {
+    byte avisos = leerLector(R_AVISOS);
+    if (avisos & 0x30) break;
+    if ((avisos & 0x01) || millis() - inicio > 20) return 0;
+  }
+  if (leerLector(R_ERROR) & 0x1B) return 0;
+  byte llegaron = leerLector(R_CUANTOS);
+  if (llegaron > espacio) return 0;
+  for (byte i = 0; i < llegaron; i++) recibe[i] = leerLector(R_DATOS);
+  return llegaron;
+}
+
+// Pregunta si hay una tarjeta y le pide su numero. El quinto byte sirve para comprobarlo
+bool leerNumero() {
+  const byte llamar = 0x26;
+  const byte pedir[2] = {0x93, 0x20};
+  byte respuesta[2];
+  escribirLector(R_CHOQUE, leerLector(R_CHOQUE) & 0x7F);
+  if (hablarTarjeta(&llamar, 1, 7, respuesta, 2) != 2) return false;
+  if (hablarTarjeta(pedir, 2, 0, numero, 5) != 5) return false;
+  return (numero[0] ^ numero[1] ^ numero[2] ^ numero[3]) == numero[4];
+}
+
+int cuantasTarjetas() {
+  byte n = EEPROM.read(EE_CUANTAS);
+  return n <= MAX_TARJETAS ? n : 0;
+}
+
+bool tarjetaConocida() {
+  int total = cuantasTarjetas();
+  for (int i = 0; i < total; i++) {
+    int lugar = EE_TARJETAS + i * LARGO_NUMERO;
+    bool igual = true;
+    for (byte k = 0; igual && k < LARGO_NUMERO; k++) {
+      igual = EEPROM.read(lugar + k) == numero[k];
+    }
+    if (igual) return true;
+  }
+  return false;
+}
+
+void guardarTarjeta() {
+  int total = cuantasTarjetas();
+  int lugar = EE_TARJETAS + total * LARGO_NUMERO;
+  for (byte k = 0; k < LARGO_NUMERO; k++) EEPROM.update(lugar + k, numero[k]);
+  EEPROM.update(EE_CUANTAS, total + 1);
+}
+
+// De la tarjeta solo salen los 4 ultimos digitos, para no publicar el numero completo
+void avisarTarjeta(const char* valor, bool conNumero) {
+  Serial.print("{\"evento\":\"tarjeta\",\"valor\":\"");
+  Serial.print(valor);
+  Serial.print("\"");
+  if (conNumero) {
+    char fin[5];
+    snprintf(fin, sizeof(fin), "%02X%02X", numero[2], numero[3]);
+    Serial.print(",\"fin\":\"");
+    Serial.print(fin);
+    Serial.print("\"");
+  }
+  Serial.println("}");
+}
+
+void mensaje(const char* texto) {
+  avisoPantalla = texto;
+  inicioAviso = millis();
+}
+
+// Con la alarma sonando no pita, para no cortar la sirena
+void pitar(int tono, int dura) {
+  if (alarma) return;
+  tone(BOCINA, tono, dura);
+  ultimoSonido = millis();
+}
+
+// Baja la linea, la suelta y mira si la resistencia la sube.
+// 1: el cable y su resistencia estan bien. 0: esta en tierra o no llega a la resistencia
+int lineaSube(byte pin) {
+  linea(pin, false);
+  delayMicroseconds(20);
+  linea(pin, true);
+  delayMicroseconds(50);
+  return digitalRead(pin);
+}
+
+bool antenaPuesta() {
+  return (leerLector(R_ANTENA) & 0x03) == 0x03;
+}
+
+// Cada 3 segundos comprueba que el lector contesta y sigue configurado.
+// Con un cable mal puesto puede contestar cualquier cosa: por eso, despues de
+// prepararlo, mira si de verdad guardo lo que se le mando.
+void chequearLector() {
+  byte version = leerLector(R_VERSION);
+  bool contesta = version != 0x00 && version != 0xFF;
+  if (contesta && lectorBien && antenaPuesta()) return;
+  if (contesta) {
+    prepararLector();
+    contesta = antenaPuesta() && leerLector(R_VERSION) == version;
+  }
+  if (!contesta) {
+    lectorBien = false;
+    int sda = lineaSube(LECTOR_SDA);
+    int sck = lineaSube(LECTOR_SCK);
+    int mosi = lineaSube(LECTOR_MOSI);
+    linea(LECTOR_SCK, false);
+    // Avisa otra vez solo si cambio algo, para ir viendo el efecto de mover un cable
+    int resumen = version * 8 + sda * 4 + sck * 2 + mosi;
+    if (resumen != fallaAnterior) {
+      Serial.print("{\"error\":\"lector\",\"version\":");
+      Serial.print((int)version);
+      Serial.print(",\"sda\":");
+      Serial.print(sda);
+      Serial.print(",\"sck\":");
+      Serial.print(sck);
+      Serial.print(",\"mosi\":");
+      Serial.print(mosi);
+      Serial.println("}");
+    }
+    fallaAnterior = resumen;
+    return;
+  }
+  lectorBien = true;
+  fallaAnterior = -1;
+  Serial.print("{\"evento\":\"lector\",\"valor\":\"bien\",\"version\":");
+  Serial.print((int)version);
+  Serial.println("}");
+}
+
+void iniciarLector() {
+  linea(LECTOR_SDA, true);
+  linea(LECTOR_SCK, false);
+  linea(LECTOR_MOSI, true);
+  pinMode(LECTOR_MISO, INPUT);
+  chequearLector();
+  ultimoChequeo = millis();
+}
+
+void moverA(bool abrir);
+
+void revisarTarjetas() {
+  if (registrando && millis() - inicioRegistro >= TIEMPO_REGISTRO) {
+    registrando = false;
+    avisarTarjeta("no_llego", false);
+  }
+  // Mientras el servo se mueve no lee, para que el movimiento salga parejo
+  if (servoActivo) return;
+  if (millis() - ultimoChequeo >= CADA_CHEQUEO) {
+    ultimoChequeo = millis();
+    chequearLector();
+  }
+  if (!lectorBien || millis() - ultimaTarjeta < CADA_TARJETA) return;
+  ultimaTarjeta = millis();
+  // Una tarjeta quieta sobre el lector cuenta una sola vez, hasta que la retiren
+  if (hayTarjeta && millis() - ultimaVista > TARJETA_FUERA) hayTarjeta = false;
+  if (!leerNumero()) return;
+  ultimaVista = millis();
+  if (hayTarjeta) return;
+  hayTarjeta = true;
+
+  // Las de numero largo empiezan por 0x88 y aqui solo llegaria una parte
+  if (numero[0] == 0x88) {
+    avisarTarjeta("tipo_no_admitido", false);
+    mensaje("NO AUTORIZADA");
+    pitar(300, 700);
+    return;
+  }
+
+  bool conocida = tarjetaConocida();
+  if (registrando) {
+    registrando = false;
+    if (conocida) {
+      avisarTarjeta("ya_estaba", true);
+      mensaje("YA ESTABA");
+    } else if (cuantasTarjetas() >= MAX_TARJETAS) {
+      avisarTarjeta("no_caben_mas", true);
+      mensaje("NO CABEN MAS");
+    } else {
+      guardarTarjeta();
+      avisarTarjeta("guardada", true);
+      mensaje("GUARDADA");
+    }
+    pitar(2000, 400);
+    return;
+  }
+  avisarTarjeta(conocida ? "autorizada" : "rechazada", true);
+  mensaje(conocida ? "BIENVENIDO" : "NO AUTORIZADA");
+  pitar(conocida ? 2500 : 300, conocida ? 150 : 700);
+  if (conocida) moverA(true);
+}
+
 // Escribe una fila de 16 letras, solo si cambio, para que la pantalla no parpadee
 void escribirFila(int fila, const char* texto, char* anterior) {
   char nueva[17];
@@ -388,6 +670,10 @@ void mostrarPantalla(int mov) {
   float dist = distanciaMedia();
   if (hayAgua) {
     snprintf(texto, sizeof(texto), "!! HAY AGUA !!");
+  } else if (registrando) {
+    snprintf(texto, sizeof(texto), "ACERCA TARJETA");
+  } else if (avisoPantalla && millis() - inicioAviso < TIEMPO_AVISO) {
+    snprintf(texto, sizeof(texto), "%s", avisoPantalla);
   } else if (abierta) {
     snprintf(texto, sizeof(texto), "PUERTA ABIERTA");
   } else if (ventilador) {
@@ -464,6 +750,7 @@ void ponerHoraEscrita() {
 
 // Desde la PC: 'a' abre, 'c' cierra, 'v' prueba el ventilador 5 segundos,
 // '+' y '-' suben y bajan medio grado la temperatura de arranque,
+// 'n' guarda la proxima tarjeta, 'b' borra todas las tarjetas,
 // y T2026-12-29 10:05:30 pone el reloj en hora
 void leerOrdenes() {
   while (Serial.available() > 0) {
@@ -485,6 +772,16 @@ void leerOrdenes() {
       enPrueba = true;
       inicioPrueba = millis();
       ponerVentilador(true);
+    }
+    if (orden == 'n') {
+      registrando = true;
+      inicioRegistro = millis();
+      avisarTarjeta("acerca_una", false);
+    }
+    if (orden == 'b') {
+      registrando = false;
+      EEPROM.update(EE_CUANTAS, 0);
+      avisarTarjeta("todas_borradas", false);
     }
     if (orden == '+') cambiarUmbral(0.5);
     if (orden == '-') cambiarUmbral(-0.5);
@@ -589,7 +886,7 @@ void setup() {
   digitalWrite(RELE, !RELE_ENCENDIDO);
   pinMode(RELE, OUTPUT);
   Serial.begin(115200);
-  Serial.println("{\"evento\":\"arranque\",\"lab\":13}");
+  Serial.println("{\"evento\":\"arranque\",\"lab\":14}");
   pinMode(PIRPIN, INPUT);
   pinMode(BOTON, INPUT_PULLUP);
   pinMode(LED_R, OUTPUT);
@@ -612,6 +909,7 @@ void setup() {
   servoActivo = true;
   dht.begin();
   iniciarReloj();
+  iniciarLector();
   lcd.begin(16, 2);
   lcd.print("Vertex Guardian");
   lcd.setCursor(0, 1);
@@ -636,6 +934,7 @@ void loop() {
   leerOrdenes();
   revisarVentilador();
   revisarReloj();
+  revisarTarjetas();
 
   int s = analogRead(SONIDO_AO);
   if (s < sonMin) sonMin = s;
@@ -775,6 +1074,8 @@ void loop() {
     Serial.print(abierta ? "abierta" : "cerrada");
     Serial.print("\",\"ventilador\":");
     Serial.print(ventilador ? 1 : 0);
+    Serial.print(",\"lector\":");
+    Serial.print(lectorBien ? 1 : 0);
     Serial.print(",\"umbral\":");
     Serial.print(umbralTemp, 1);
     Serial.print(",\"estado\":\"");

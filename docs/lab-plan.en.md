@@ -1,6 +1,6 @@
 # IoT Guardian: lab plan
 
-The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm), 10 (icons), 11 (lock) and 12 (fan) have passed. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
+The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm), 10 (icons), 11 (lock), 12 (fan) and 14 (cards) have passed. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
 
 ## How each lab runs
 
@@ -71,7 +71,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 | Water sensor power | 27 |
 | LCD (RS, E, D4 to D7) | 30, 31, 32 to 35 |
 | 8x8 matrix (DIN, CLK, CS) | 36, 37, 38 |
-| RFID (RST, MISO, MOSI, SCK, SDA) | 49, 50, 51, 52, 53 |
+| RFID (MISO, MOSI, SCK, SDA) | 50, 51, 52, 53 |
 | Water, light, sound, thermistor | A0, A1, A2, A3 (sound DO output on 28) |
 | Joystick (X, Y) | A4, A5 |
 | Membrane keypad | A8 to A15 |
@@ -80,7 +80,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 
 - The DS1307 and GY-521 share I2C address 0x68. The GY-521’s AD0 pin goes to 3.3 V to move it to 0x69.
 - The IR receiver and the speaker’s `tone()` function share Timer 2. They are not used in the same program.
-- The RC522 runs at 3.3 V and the Mega at 5 V. The RST, MOSI, SCK and SDA lines go through a resistor divider.
+- The RC522 runs at 3.3 V and the Mega at 5 V. MOSI, SCK and SDA each have 1 kΩ to 3.3 V, RST goes straight to 3.3 V, and the program never sends 5 V.
 - The water sensor corrodes if it is always powered. Pin 27 powers it only while reading.
 
 ## The labs
