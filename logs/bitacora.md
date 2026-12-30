@@ -28,7 +28,7 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 13 | Hora exacta (DS1307) | Funciona, 29-dic-2026; falta probar la pila |
 | 14 | Tarjetas (RC522) | Aprobado, 30-dic-2026 |
 | 15 | Doble factor (tarjeta y teclado) | Aprobado, 30-dic-2026 |
-| 16 | Puerta y sabotaje | Siguiente |
+| 16 | Puerta y sabotaje | En curso: falta la prueba de sabotaje |
 
 ---
 
@@ -297,8 +297,27 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 
 ---
 
+## [2026-12-30 12:00–13:36 EST] — Lab 16: puerta y sabotaje (sin cerrar)
+
+- Piezas: contacto magnético en el pin 23 y GY-521 en 39 (SDA) y 40 (SCL). Las dos en la protoboard de los sensores.
+- GY-521: contesta, id 104 [serial].
+- **Reloj:** el código solo ponía la hora la primera vez que corría un programa nuevo. Si el reloj la perdía después, avisaba `perdio_la_hora` y se quedaba en `null`. Lo encontró Denis al probar con el Lab 13. Ahora se recupera solo y, si la hora es dudosa, sale un `?` en la pantalla. Comprobado en la placa que el programa nuevo pone la hora [serial, 12:40]. El `?` solo está simulado.
+- **Contacto:** con el cable del 23 en GND marca `cerrado` y al sacarlo `abierto` [serial, 12:58]. Con un imán también cierra, pero no se queda fijo: abre y cierra solo al moverlo [serial, 13:25 a 13:35].
+- Vigilancia: 13:18:28 `encendida`; 13:19:21 se abre el contacto, sale `intruso` y suena la alarma [serial, foto de la pantalla].
+- **La alarma no se podía apagar con la tarjeta:** el lector la aceptó 6 veces, pero la pantalla seguía en `!! PUERTA !!` y nada avisaba de que tocaba escribir la clave. Error del código. Ahora la sirena se calla y sale `CLAVE:` al pasar la tarjeta. El botón la calla 30 segundos y la orden `x` quita la vigilancia desde la PC. Simulado; falta verlo en la placa con la alarma sonando.
+- La caja movida se detecta: 13:31:09 y 13:31:23, con sacudidas de 0.19 [serial]. Fue sin vigilancia puesta, así que no tenía que sonar.
+- 13:27:01 y 13:27:26: la cuenta de 10 segundos llega a 0 y no arma, porque el imán se corrió y el contacto se abrió [serial].
+- 13:33:25 clave mala, no abre. 13:34:31 clave buena, abre y se cierra a los 5 segundos [serial].
+- Prueba de aprobado ("avisa al abrir y al mover la caja"): **la mitad**. Avisa al abrir. Falta mover la caja con la vigilancia puesta y apagar la sirena con tarjeta y clave.
+
+---
+
 ## Deudas
 
+- [ ] Lab 16: armar con el contacto fijo (cable del 23 en GND), sacudir la caja y apagar con tarjeta y clave.
+- [ ] Lab 16: fijar el imán con cinta en su punto y anotar cuál contacto quedó puesto, el HW-497 o el HW-484.
+- [ ] Lector RC522: a ratos pierde el contacto y vuelve solo (12:40, 12:53, 13:20). Revisar el cable verde del 50 y el de 3.3 V.
+- [ ] Tapar los empates con cobre al aire, uno junto a la pantalla y otro junto al reloj.
 - [ ] Lab 15: probar en la placa el bloqueo de 30 segundos y la clave sola, sin tarjeta. Solo están simulados.
 - [ ] Lab 14: anotar qué cable fallaba.
 - [ ] Lab 13: probar la pila. Basta con mirar la hora la próxima vez que se desconecte el USB, antes de subir otro código.
