@@ -1,6 +1,6 @@
 # IoT Guardian: lab plan
 
-The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm), 10 (icons), 11 (lock), 12 (fan), 14 (cards) and 15 (two factors) have passed; 13 (clock) and 16 (door and tampering) work, with tests still to do. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
+The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm), 10 (icons), 11 (lock), 12 (fan), 14 (cards) and 15 (two factors) have passed; 13 (clock) and 16 (door and tampering) work, with tests still to do. Labs 21 (MCP), 22 (El Portero) and 23 (investigator) have passed with the simulator. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
 
 ## How each lab runs
 

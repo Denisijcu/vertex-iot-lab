@@ -1,5 +1,6 @@
 """Pruebas sin placa: python -m pytest pruebas -q"""
 import json
+import re
 import socket
 import threading
 import time
@@ -242,6 +243,40 @@ def test_sin_modelo_hay_informe(cfg, incidente):
     cfg.modelo_url = f"http://127.0.0.1:{libre()}/v1"
     r = investigador.investigar(cfg, base, t0 - 1, t0 + 60, "en")
     assert "INTRUDER" in r["informe"] and r["aviso"]
+
+
+def test_con_varios_robos_explica_el_ultimo(cfg):
+    base, t0, visto = Base(cfg.base), time.time() - 2000, []
+    for i in range(7):
+        for s, d in enumerate([{"evento": "movimiento", "valor": 1}, {"evento": "intruso", "valor": "puerta"},
+                               {"evento": "alarma", "valor": 1}, {"evento": "movimiento", "valor": 0}] * 4):
+            base.guardar(d, t0 + i * 240 + s)
+
+    def modelo(_cfg, mensajes):
+        visto.append(mensajes[1]["content"])
+        return "Abrieron la puerta [E98]."
+    r = investigador.investigar(cfg, base, t0 - 1, time.time(), llamar=modelo)
+    assert r["autor"] == cfg.modelo and "7 incidentes" in r["informe"] and "[E98]" in r["informe"]
+    assert len(re.findall(r"^\[E", visto[0], re.M)) <= 25 and "[E2]" not in visto[0]
+    assert any(x["cita"] == "E98" for x in r["reconstruccion"]["linea"])
+
+
+def test_modelo_lento(cfg, incidente):
+    base, t0 = incidente
+
+    def lento(*_):
+        raise TimeoutError
+    assert "tardó más de" in investigador.investigar(cfg, base, t0 - 1, t0 + 60, llamar=lento)["aviso"]
+
+
+def test_la_pantalla_congelada_no_para_el_puente(cfg, monkeypatch):
+    base = Base(cfg.base)
+    monkeypatch.setattr(Puente, "_pintar", lambda self: time.sleep(60))
+    p = Puente(cfg, base, con_mqtt=False,
+               abrir=lambda _: PuertoQueSeCae([b'{"evento":"movimiento","valor":1}'] * 400))
+    threading.Thread(target=p.correr, daemon=True).start()
+    hasta(lambda: p.buenas >= 400)
+    p.parar.set()
 
 
 def test_mucho_ruido_no_tapa_lo_grave(cfg, incidente):

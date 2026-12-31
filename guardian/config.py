@@ -31,6 +31,7 @@ class Config:
     panel_puerto: int
     modelo_url: str
     modelo: str
+    modelo_espera: int
 
     @property
     def base(self) -> Path:
@@ -56,6 +57,7 @@ def cargar(ruta: Path | None = None) -> Config:
         panel_puerto=int(env.get("GUARDIAN_PANEL_PUERTO", "8095")),
         modelo_url=env.get("GUARDIAN_MODELO_URL", "http://127.0.0.1:1234/v1"),
         modelo=env.get("GUARDIAN_MODELO", "google/gemma-4-12b-qat"),
+        modelo_espera=int(env.get("GUARDIAN_MODELO_ESPERA", "300")),
     )
 
 

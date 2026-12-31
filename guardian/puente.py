@@ -33,13 +33,25 @@ class Puente:
         self.verificador = Verificador(cfg.clave_portero)
         self.ordenes: queue.Queue = queue.Queue()
         self.parar = threading.Event()
+        # La pantalla va en otro hilo: en Windows, un clic en la ventana negra congela los print,
+        # y el puente no puede dejar de leer el Mega por eso
+        self.pantalla: queue.Queue = queue.Queue(maxsize=200)
+        if not callado:
+            threading.Thread(target=self._pintar, daemon=True).start()
         self.buenas = self.malas = 0
         self.mqtt = cliente(cfg, "puente", temas=("guardian/orden", "guardian/nodo/#"), al_llegar=self._llega,
                             testamento=("guardian/puente", json.dumps({"valor": "desconectado"}))) if con_mqtt else None
 
     def _di(self, *texto) -> None:
         if not self.callado:
-            print(time.strftime("%H:%M:%S"), *texto, flush=True)
+            try:
+                self.pantalla.put_nowait(" ".join((time.strftime("%H:%M:%S"), *texto)))
+            except queue.Full:
+                pass
+
+    def _pintar(self) -> None:
+        while True:
+            print(self.pantalla.get(), flush=True)
 
     def _publicar(self, tema: str, dato: dict) -> None:
         if self.mqtt:
