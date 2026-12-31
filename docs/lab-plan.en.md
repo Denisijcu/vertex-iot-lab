@@ -1,6 +1,6 @@
 # IoT Guardian: lab plan
 
-The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm), 10 (icons), 11 (lock), 12 (fan), 14 (cards) and 15 (two factors) have passed. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
+The plan has 24 labs in six levels, from the first sensor to an AI guardian. Labs 1 (DHT11), 2 (PIR), 3 (button and RGB), 4 (light), 5 (sound), 6 (water), 7 (distance), 8 (display), 9 (alarm), 10 (icons), 11 (lock), 12 (fan), 14 (cards) and 15 (two factors) have passed; 13 (clock) and 16 (door and tampering) work, with tests still to do. The light sensor reads about 640 in room light and 979 when covered: a high number means dark. The DHT11 read 24.2 °C, and humidity rose from 60 to 67% when breathed on.
 
 ## How each lab runs
 
@@ -63,7 +63,8 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 | Servo | 10 |
 | IR receiver | 12 |
 | Encoder (SW, CLK, DT) | 17, 18, 19 |
-| I2C bus: DS1307 and GY-521 | SDA 20, SCL 21 |
+| I2C bus: DS1307 | SDA 20, SCL 21 |
+| GY-521, its own software bus | SDA 39, SCL 40 |
 | Flame | 22 |
 | Door reed | 23 |
 | Ultrasonic (Trig, Echo) | 24, 25 |
@@ -78,7 +79,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 
 ### Conflicts already planned for
 
-- The DS1307 and GY-521 share I2C address 0x68. The GY-521’s AD0 pin goes to 3.3 V to move it to 0x69.
+- The DS1307 and GY-521 share I2C address 0x68. That is why the GY-521 has its own bus, on pins 39 and 40.
 - The IR receiver and the speaker’s `tone()` function share Timer 2. They are not used in the same program.
 - The RC522 runs at 3.3 V and the Mega at 5 V. MOSI, SCK and SDA each have 1 kΩ to 3.3 V, RST goes straight to 3.3 V, and the program never sends 5 V.
 - The water sensor corrodes if it is always powered. Pin 27 powers it only while reading.
@@ -122,7 +123,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 | Lab | Parts | What you learn | Passes when |
 | --- | --- | --- | --- |
 | 18. Python bridge | Mega over USB | Reading serial and filtering noise | It saves to SQLite and reconnects by itself |
-| 19. MQTT | Local Mosquitto | Publish and subscribe | Another program receives the events |
+| 19. MQTT | Local broker in Python | Publish and subscribe | Another program receives the events |
 | 20. Web panel | FastAPI, Angular | Live data | Motion shows on screen in under 2 s |
 
 ### Level 5: artificial intelligence

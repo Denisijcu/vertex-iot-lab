@@ -20,6 +20,9 @@
 #define TRIG 24
 #define ECHO 25
 #define RELE 26
+#define CONTACTO 23
+#define CAJA_SDA 39
+#define CAJA_SCL 40
 #define MATRIZ_DIN 36
 #define MATRIZ_CLK 37
 #define MATRIZ_CS 38
@@ -127,6 +130,8 @@ const int SEGUNDOS_SUBIDA = 12;
 struct Fecha { int anio; byte mes, dia, hora, minuto, segundo; };
 Fecha ahora;
 bool hayHora = false;
+bool horaSegura = false;
+const int EE_HORA_SEGURA = 8;
 int avisoReloj = 0;
 unsigned long ultimoReloj = 0;
 char ordenHora[21];
@@ -190,6 +195,48 @@ int fallos = 0;
 bool castigado = false;
 unsigned long inicioCastigo = 0;
 unsigned long ultimoToque = 0;
+
+// Contacto magnetico HW-497: con el iman cerca da LOW, que es puerta cerrada
+bool contactoAbierto = false;
+int contactoVisto = -1;
+unsigned long cambioContacto = 0;
+
+// GY-521: siente si mueven o inclinan la caja. Va en su propio par de cables
+// y no con el reloj, porque los dos usan la misma direccion y el reloj trabaja a 5 V
+const byte CAJA = 0x68;
+const unsigned long CADA_CAJA = 40;
+const float SACUDIDA = 0.12;
+const float GRADOS_CAJA = 12;
+const int FALLAS_CAJA = 25;
+bool cajaBien = false;
+int cajaAvisada = -1;
+int fallasCaja = 0;
+unsigned long ultimaCaja = 0;
+unsigned long ultimoIntentoCaja = 0;
+float lento[3] = {0, 0, 1};
+float referencia[3] = {0, 0, 1};
+int muestrasCaja = 0;
+float inclinacion = 0;
+float sacudidaMax = 0;
+int sacudidas = 0;
+unsigned long inicioSacudidas = 0;
+unsigned long inicioInclinada = 0;
+unsigned long ultimoAvisoCaja = 0;
+unsigned long ultimoServo = 0;
+
+// Vigilancia: la tecla A la activa; la tarjeta con su clave la quita.
+// Sin vigilar solo avisa. Vigilando, ademas suena la sirena.
+const unsigned long TIEMPO_SALIR = 10000;
+bool vigilando = false;
+bool porVigilar = false;
+unsigned long inicioSalir = 0;
+const char* causaAlarma = NULL;
+
+// Al callar la sirena con el boton, la vigilancia espera medio minuto antes de volver
+// a sonar: apretar el boton tambien mueve la caja
+const unsigned long TIEMPO_CALLADA = 30000;
+bool callada = false;
+unsigned long inicioCallada = 0;
 
 const unsigned long REPARAR_PANTALLA = 5000;
 unsigned long ultimaReparacion = 0;
@@ -390,19 +437,43 @@ Fecha fechaCompilado() {
   return f;
 }
 
-// Con un programa recien subido, pone la hora de la PC. En los demas arranques
-// no toca el reloj: si perdio la hora, lo dice, porque la pila no esta sirviendo.
+bool esDespues(const Fecha& a, const Fecha& b) {
+  if (a.anio != b.anio) return a.anio > b.anio;
+  if (a.mes != b.mes) return a.mes > b.mes;
+  if (a.dia != b.dia) return a.dia > b.dia;
+  long sa = a.hora * 3600L + a.minuto * 60 + a.segundo;
+  long sb = b.hora * 3600L + b.minuto * 60 + b.segundo;
+  return sa > sb;
+}
+
+void marcarHora(bool segura) {
+  horaSegura = segura;
+  EEPROM.update(EE_HORA_SEGURA, segura ? 1 : 0);
+}
+
+// Un programa recien compilado trae la hora de la PC. Solo se usa si el reloj esta
+// en blanco o atrasado, porque el IDE a veces sube de nuevo una compilacion vieja.
+// Si el reloj perdio la hora con el mismo programa, arranca desde la hora en que se
+// compilo y la marca como dudosa: anda, pero hay que corregirla con la orden T.
 void iniciarReloj() {
   Wire.begin();
   Wire.setWireTimeout(3000, true);
-  unsigned long huella = 5381;
+  horaSegura = EEPROM.read(EE_HORA_SEGURA) == 1;
+  Fecha enReloj;
+  int resultado = leerReloj(enReloj);
+  if (resultado == 3) return;
+  uint32_t huella = 5381;
   for (const char* p = COMPILADO; *p; p++) huella = huella * 33 + *p;
-  unsigned long guardada = 0;
+  uint32_t guardada = 0;
   EEPROM.get(0, guardada);
-  if (guardada != huella && ponerReloj(fechaCompilado())) {
-    EEPROM.put(0, huella);
-    avisarReloj("puesto_en_hora");
+  bool nuevo = guardada != huella;
+  Fecha compilado = fechaCompilado();
+  if (resultado == 2 || (nuevo && esDespues(compilado, enReloj))) {
+    if (!ponerReloj(compilado)) return;
+    marcarHora(nuevo);
+    avisarReloj(nuevo ? "puesto_en_hora" : "hora_dudosa");
   }
+  if (nuevo) EEPROM.put(0, huella);
 }
 
 // Lee la hora dos veces por segundo. Si algo falla, avisa una vez y los demas siguen
@@ -414,7 +485,13 @@ void revisarReloj() {
   if (resultado == avisoReloj) return;
   avisoReloj = resultado;
   if (resultado == 1) avisarReloj("bien");
-  if (resultado == 2) avisarReloj("perdio_la_hora");
+  if (resultado == 2) {
+    avisarReloj("perdio_la_hora");
+    if (ponerReloj(fechaCompilado())) {
+      marcarHora(false);
+      avisarReloj("hora_dudosa");
+    }
+  }
   if (resultado == 3) Serial.println("{\"error\":\"reloj\"}");
 }
 
@@ -548,9 +625,10 @@ void mensaje(const char* texto) {
   inicioAviso = millis();
 }
 
-// Con la alarma sonando no pita, para no cortar la sirena
+// Con la alarma sonando no pita, para no cortar la sirena.
+// Mientras se escribe la clave la sirena espera, y las teclas si pitan
 void pitar(int tono, int dura) {
-  if (alarma) return;
+  if (alarma && paso != PIDE_CLAVE) return;
   tone(BOCINA, tono, dura);
   ultimoSonido = millis();
 }
@@ -619,6 +697,8 @@ void iniciarLector() {
 }
 
 void moverA(bool abrir);
+void dejarDeVigilar();
+void empezarAVigilar();
 
 void avisarClave(const char* valor) {
   Serial.print("{\"evento\":\"clave\",\"valor\":\"");
@@ -665,8 +745,8 @@ void pedirClave() {
     return;
   }
   avisarClave("escribela");
-  pitar(2500, 150);
   irA(PIDE_CLAVE);
+  pitar(2500, 150);
 }
 
 void claveCompleta() {
@@ -694,6 +774,7 @@ void claveCompleta() {
   if (bien) {
     fallos = 0;
     avisarClave("correcta");
+    dejarDeVigilar();
     mensaje("BIENVENIDO");
     pitar(2500, 150);
     moverA(true);
@@ -742,7 +823,10 @@ void tocaron(char tecla) {
     pitar(1500, 40);
     return;
   }
-  if (paso == NADIE) return;
+  if (paso == NADIE) {
+    if (tecla == 'A') empezarAVigilar();
+    return;
+  }
   ultimoToque = millis();
   pitar(1500, 40);
   if (tecla == '*') { borrarEscrito(); return; }
@@ -862,8 +946,11 @@ void mostrarPantalla(int mov) {
   escribirFila(0, texto, fila0);
 
   float dist = distanciaMedia();
-  if (hayAgua) {
+  bool hayAviso = avisoPantalla && millis() - inicioAviso < TIEMPO_AVISO;
+  if (hayAgua && paso == NADIE) {
     snprintf(texto, sizeof(texto), "!! HAY AGUA !!");
+  } else if (causaAlarma && paso == NADIE && !hayAviso) {
+    snprintf(texto, sizeof(texto), "%s", causaAlarma);
   } else if (registrando) {
     snprintf(texto, sizeof(texto), "ACERCA TARJETA");
   } else if (paso != NADIE) {
@@ -873,16 +960,20 @@ void mostrarPantalla(int mov) {
              (int)(LARGO_CLAVE - letras), "____");
   } else if (probandoTeclas) {
     snprintf(texto, sizeof(texto), "PRUEBA TECLA: %c", teclaProbada);
-  } else if (avisoPantalla && millis() - inicioAviso < TIEMPO_AVISO) {
+  } else if (hayAviso) {
     snprintf(texto, sizeof(texto), "%s", avisoPantalla);
+  } else if (porVigilar) {
+    snprintf(texto, sizeof(texto), "VIGILA EN %d", (int)((TIEMPO_SALIR - min(TIEMPO_SALIR, millis() - inicioSalir)) / 1000));
   } else if (abierta) {
     snprintf(texto, sizeof(texto), "PUERTA ABIERTA");
+  } else if (vigilando && (millis() / 4000) % 2 == 0) {
+    snprintf(texto, sizeof(texto), "VIGILANDO");
   } else if (ventilador) {
     snprintf(texto, sizeof(texto), "VENTILADOR ON");
   } else if (hayHora && (millis() / 4000) % 2) {
     // Cuatro segundos la distancia y cuatro la hora
-    snprintf(texto, sizeof(texto), "%02d/%02d  %02d:%02d:%02d",
-             ahora.dia, ahora.mes, ahora.hora, ahora.minuto, ahora.segundo);
+    snprintf(texto, sizeof(texto), "%02d/%02d  %02d:%02d:%02d%s",
+             ahora.dia, ahora.mes, ahora.hora, ahora.minuto, ahora.segundo, horaSegura ? "" : "?");
   } else if (dist >= SIN_ECO) {
     snprintf(texto, sizeof(texto), "---cm %s", NOMBRES[estado]);
   } else {
@@ -944,14 +1035,18 @@ void ponerHoraEscrita() {
     bien = m > 0 && m < 13 && d > 0 && d < 32 && h >= 0 && h < 24 && mi >= 0 && mi < 60 && sg >= 0 && sg < 60;
     f.anio = a; f.mes = m; f.dia = d; f.hora = h; f.minuto = mi; f.segundo = sg;
   }
-  if (bien && fechaValida(f) && ponerReloj(f)) avisarReloj("puesto_en_hora");
-  else avisarReloj("orden_mala");
+  if (bien && fechaValida(f) && ponerReloj(f)) {
+    marcarHora(true);
+    avisarReloj("puesto_en_hora");
+  } else {
+    avisarReloj("orden_mala");
+  }
 }
 
 // Desde la PC: 'a' abre, 'c' cierra, 'v' prueba el ventilador 5 segundos,
 // '+' y '-' suben y bajan medio grado la temperatura de arranque,
 // 'n' guarda la proxima tarjeta, 'b' borra todas las tarjetas,
-// 'k' cambia la clave de la puerta, 'p' prueba el teclado hasta medio minuto sin tocarlo,
+// 'x' quita la vigilancia y calla la sirena, 'k' cambia la clave de la puerta, 'p' prueba el teclado hasta medio minuto sin tocarlo,
 // y T2026-12-29 10:05:30 pone el reloj en hora
 void leerOrdenes() {
   while (Serial.available() > 0) {
@@ -999,6 +1094,7 @@ void leerOrdenes() {
       EEPROM.update(EE_CUANTAS, 0);
       avisarTarjeta("todas_borradas", false);
     }
+    if (orden == 'x') dejarDeVigilar();
     if (orden == '+') cambiarUmbral(0.5);
     if (orden == '-') cambiarUmbral(-0.5);
   }
@@ -1074,7 +1170,7 @@ void mostrarIcono() {
 
 // Alterna dos tonos sin delay(), para que los sensores sigan leyendo
 void sonarAlarma() {
-  if (!alarma || millis() - ultimoTono < CADA_TONO) return;
+  if (!alarma || paso == PIDE_CLAVE || millis() - ultimoTono < CADA_TONO) return;
   ultimoTono = millis();
   tonoAgudo = !tonoAgudo;
   tone(BOCINA, tonoAgudo ? 2400 : 1800);
@@ -1098,12 +1194,298 @@ void revisarAgua(int valor) {
   Serial.println("}");
 }
 
+void avisarVigilancia(const char* valor) {
+  Serial.print("{\"evento\":\"vigilancia\",\"valor\":\"");
+  Serial.print(valor);
+  Serial.println("\"}");
+}
+
+void empezarAVigilar() {
+  if (vigilando || porVigilar || alarma) return;
+  if (contactoAbierto) {
+    avisarVigilancia("cierra_la_puerta");
+    mensaje("CIERRA LA PUERTA");
+    pitar(300, 700);
+    return;
+  }
+  porVigilar = true;
+  inicioSalir = millis();
+  avisarVigilancia("empieza_en_10");
+  pitar(2000, 200);
+}
+
+void dejarDeVigilar() {
+  if (vigilando || porVigilar) avisarVigilancia("apagada");
+  vigilando = false;
+  porVigilar = false;
+  if (causaAlarma) {
+    causaAlarma = NULL;
+    if (alarma && !hayAgua) {
+      apagarAlarma();
+      estado = 0;
+      mostrarEstado();
+    }
+  }
+}
+
+void intruso(const char* valor, const char* texto) {
+  if (!vigilando || causaAlarma) return;
+  if (callada && millis() - inicioCallada < TIEMPO_CALLADA) return;
+  callada = false;
+  avisoPantalla = NULL;
+  causaAlarma = texto;
+  Serial.print("{\"evento\":\"intruso\",\"valor\":\"");
+  Serial.print(valor);
+  Serial.println("\"}");
+  estado = 2;
+  mostrarEstado();
+  if (!alarma) encenderAlarma();
+}
+
+// El contacto tiene que quedarse igual 50 ms, para que un rebote no cuente
+void revisarContacto() {
+  int leido = digitalRead(CONTACTO);
+  if (leido != contactoVisto) {
+    contactoVisto = leido;
+    cambioContacto = millis();
+    return;
+  }
+  bool abierto = (leido == HIGH);
+  if (abierto == contactoAbierto || millis() - cambioContacto < 50) return;
+  contactoAbierto = abierto;
+  Serial.print("{\"evento\":\"contacto\",\"valor\":\"");
+  Serial.print(contactoAbierto ? "abierto" : "cerrado");
+  Serial.println("\"}");
+  // Si la cerradura esta abierta, alguien autorizado la abrio
+  if (contactoAbierto && !abierta) intruso("puerta", "!! PUERTA !!");
+}
+
+void revisarVigilancia() {
+  if (!porVigilar || millis() - inicioSalir < TIEMPO_SALIR) return;
+  porVigilar = false;
+  if (contactoAbierto) {
+    avisarVigilancia("cierra_la_puerta");
+    mensaje("CIERRA LA PUERTA");
+    pitar(300, 700);
+    return;
+  }
+  vigilando = true;
+  callada = false;
+  causaAlarma = NULL;
+  for (int i = 0; i < 3; i++) referencia[i] = lento[i];
+  sacudidas = 0;
+  avisarVigilancia("encendida");
+  mensaje("VIGILANDO");
+  pitar(2500, 400);
+}
+
+void cajaEmpieza() {
+  linea(CAJA_SDA, true);
+  linea(CAJA_SCL, true);
+  delayMicroseconds(5);
+  linea(CAJA_SDA, false);
+  delayMicroseconds(5);
+  linea(CAJA_SCL, false);
+}
+
+void cajaTermina() {
+  linea(CAJA_SDA, false);
+  delayMicroseconds(5);
+  linea(CAJA_SCL, true);
+  delayMicroseconds(5);
+  linea(CAJA_SDA, true);
+}
+
+// Manda un byte y devuelve si el sensor contesto que lo recibio
+bool cajaManda(byte dato) {
+  for (int i = 7; i >= 0; i--) {
+    linea(CAJA_SDA, bitRead(dato, i));
+    delayMicroseconds(3);
+    linea(CAJA_SCL, true);
+    delayMicroseconds(3);
+    linea(CAJA_SCL, false);
+  }
+  linea(CAJA_SDA, true);
+  delayMicroseconds(3);
+  linea(CAJA_SCL, true);
+  delayMicroseconds(3);
+  bool recibido = digitalRead(CAJA_SDA) == LOW;
+  linea(CAJA_SCL, false);
+  return recibido;
+}
+
+byte cajaRecibe(bool hayMas) {
+  byte dato = 0;
+  linea(CAJA_SDA, true);
+  for (int i = 0; i < 8; i++) {
+    delayMicroseconds(3);
+    linea(CAJA_SCL, true);
+    delayMicroseconds(3);
+    dato = (dato << 1) | digitalRead(CAJA_SDA);
+    linea(CAJA_SCL, false);
+  }
+  linea(CAJA_SDA, !hayMas);
+  delayMicroseconds(3);
+  linea(CAJA_SCL, true);
+  delayMicroseconds(3);
+  linea(CAJA_SCL, false);
+  linea(CAJA_SDA, true);
+  return dato;
+}
+
+bool cajaEscribe(byte registro, byte valor) {
+  cajaEmpieza();
+  bool bien = cajaManda(CAJA << 1) && cajaManda(registro) && cajaManda(valor);
+  cajaTermina();
+  return bien;
+}
+
+bool cajaLee(byte registro, byte* datos, byte cuantos) {
+  cajaEmpieza();
+  bool bien = cajaManda(CAJA << 1) && cajaManda(registro);
+  if (bien) {
+    cajaEmpieza();
+    bien = cajaManda((CAJA << 1) | 1);
+    for (byte i = 0; bien && i < cuantos; i++) datos[i] = cajaRecibe(i + 1 < cuantos);
+  }
+  cajaTermina();
+  return bien;
+}
+
+void fallaCaja() {
+  if (fallasCaja < FALLAS_CAJA) { fallasCaja++; return; }
+  cajaBien = false;
+  // El propio sensor sube sus dos lineas: si una sale en 0, esa no hace contacto
+  int sda = lineaSube(CAJA_SDA);
+  int scl = lineaSube(CAJA_SCL);
+  int resumen = sda * 2 + scl;
+  if (resumen != cajaAvisada) {
+    cajaAvisada = resumen;
+    Serial.print("{\"error\":\"gy521\",\"sda\":");
+    Serial.print(sda);
+    Serial.print(",\"scl\":");
+    Serial.print(scl);
+    Serial.println("}");
+    // Si se queda mudo mientras vigila, puede que le cortaran el cable
+    intruso("sensor_mudo", "!! SABOTAJE !!");
+  }
+}
+
+// Despierta el sensor. La identidad no puede ser 0 ni 255, que es lo que da un cable suelto
+void iniciarCaja() {
+  byte quien = 0;
+  bool bien = cajaLee(0x75, &quien, 1) && quien != 0x00 && quien != 0xFF;
+  bien = bien && cajaEscribe(0x6B, 0) && cajaEscribe(0x1A, 3) && cajaEscribe(0x1C, 0);
+  if (!bien) {
+    fallasCaja = FALLAS_CAJA;
+    fallaCaja();
+    return;
+  }
+  cajaBien = true;
+  cajaAvisada = -1;
+  fallasCaja = 0;
+  muestrasCaja = 0;
+  Serial.print("{\"evento\":\"gy521\",\"valor\":\"bien\",\"id\":");
+  Serial.print((int)quien);
+  Serial.println("}");
+}
+
+void avisarCaja(const char* valor) {
+  if (millis() - ultimoAvisoCaja >= 2000) {
+    ultimoAvisoCaja = millis();
+    Serial.print("{\"evento\":\"caja\",\"valor\":\"");
+    Serial.print(valor);
+    Serial.println("\"}");
+  }
+  intruso(valor, "!! SABOTAJE !!");
+}
+
+float largo(const float* v) {
+  return sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+}
+
+// Compara cada lectura con el promedio reciente (sacudida)
+// y el promedio con la posicion en que estaba la caja (inclinacion)
+void revisarCaja() {
+  if (servoActivo) ultimoServo = millis();
+  if (!cajaBien) {
+    if (millis() - ultimoIntentoCaja < 1000) return;
+    ultimoIntentoCaja = millis();
+    iniciarCaja();
+    return;
+  }
+  if (millis() - ultimaCaja < CADA_CAJA) return;
+  ultimaCaja = millis();
+
+  byte d[6];
+  float a[3];
+  bool bien = cajaLee(0x3B, d, 6);
+  if (bien) {
+    for (int i = 0; i < 3; i++) a[i] = (int16_t)((d[i * 2] << 8) | d[i * 2 + 1]) / 16384.0;
+    // Siempre hay gravedad: si no aparece, la lectura no sirve
+    bien = largo(a) > 0.2;
+  }
+  if (!bien) { fallaCaja(); return; }
+  fallasCaja = 0;
+
+  // Las primeras 25 lecturas (un segundo) son para saber como esta puesta
+  if (muestrasCaja < 25) {
+    if (muestrasCaja == 0) for (int i = 0; i < 3; i++) lento[i] = a[i];
+    muestrasCaja++;
+    for (int i = 0; i < 3; i++) {
+      lento[i] += (a[i] - lento[i]) * 0.2;
+      if (!vigilando) referencia[i] = lento[i];
+    }
+    return;
+  }
+
+  float dif[3];
+  for (int i = 0; i < 3; i++) dif[i] = a[i] - lento[i];
+  float sacudida = largo(dif);
+  for (int i = 0; i < 3; i++) lento[i] += dif[i] * 0.1;
+  float coseno = (lento[0] * referencia[0] + lento[1] * referencia[1] + lento[2] * referencia[2]) /
+                 (largo(lento) * largo(referencia));
+  inclinacion = acos(constrain(coseno, -1.0, 1.0)) * 57.3;
+
+  // La cerradura, el rele y el ventilador tambien hacen vibrar la caja
+  bool vibraSola = ventilador || millis() - ultimoServo < 500 ||
+                   (ultimoRele > 0 && millis() - ultimoRele < 1000);
+  if (!vibraSola) {
+    if (sacudida > sacudidaMax) sacudidaMax = sacudida;
+    if (sacudida > SACUDIDA) {
+      if (sacudidas == 0 || millis() - inicioSacudidas > 1000) {
+        sacudidas = 0;
+        inicioSacudidas = millis();
+      }
+      sacudidas++;
+      if (sacudidas >= 3) {
+        sacudidas = 0;
+        avisarCaja("movida");
+      }
+    }
+  }
+
+  if (inclinacion < GRADOS_CAJA) {
+    inicioInclinada = 0;
+    return;
+  }
+  if (inicioInclinada == 0) {
+    inicioInclinada = millis();
+    avisarCaja("inclinada");
+  }
+  // Sin vigilar, si se queda asi 5 segundos, esa es la posicion nueva
+  if (!vigilando && millis() - inicioInclinada > 5000) {
+    for (int i = 0; i < 3; i++) referencia[i] = lento[i];
+  }
+}
+
 void setup() {
   digitalWrite(RELE, !RELE_ENCENDIDO);
   pinMode(RELE, OUTPUT);
   Serial.begin(115200);
-  Serial.println("{\"evento\":\"arranque\",\"lab\":15}");
+  Serial.println("{\"evento\":\"arranque\",\"lab\":16}");
   pinMode(PIRPIN, INPUT);
+  pinMode(CONTACTO, INPUT_PULLUP);
   pinMode(BOTON, INPUT_PULLUP);
   pinMode(LED_R, OUTPUT);
   pinMode(LED_G, OUTPUT);
@@ -1126,6 +1508,7 @@ void setup() {
   dht.begin();
   iniciarReloj();
   iniciarLector();
+  iniciarCaja();
   for (byte i = 0; i < 4; i++) {
     pinMode(FILAS[i], INPUT);
     pinMode(COLUMNAS[i], INPUT_PULLUP);
@@ -1156,6 +1539,9 @@ void loop() {
   revisarReloj();
   revisarTarjetas();
   revisarTeclado();
+  revisarContacto();
+  revisarCaja();
+  revisarVigilancia();
 
   int s = analogRead(SONIDO_AO);
   if (s < sonMin) sonMin = s;
@@ -1188,6 +1574,9 @@ void loop() {
       pulsacionUsada = false;
       if (alarma) {
         apagarAlarma();
+        causaAlarma = NULL;
+        callada = true;
+        inicioCallada = millis();
         estado = 0;
         pulsacionUsada = true;
         avisarBoton();
@@ -1267,6 +1656,8 @@ void loop() {
     } else {
       Serial.print("null");
     }
+    Serial.print(",\"hora_segura\":");
+    Serial.print(hayHora && horaSegura ? 1 : 0);
     Serial.print(",\"temp_c\":");
     if (falla) Serial.print("null"); else Serial.print(t, 1);
     Serial.print(",\"temp_prom\":");
@@ -1297,6 +1688,15 @@ void loop() {
     Serial.print(ventilador ? 1 : 0);
     Serial.print(",\"lector\":");
     Serial.print(lectorBien ? 1 : 0);
+    Serial.print(",\"contacto\":\"");
+    Serial.print(contactoAbierto ? "abierto" : "cerrado");
+    Serial.print("\",\"vigila\":");
+    Serial.print(vigilando ? 1 : 0);
+    Serial.print(",\"inclina\":");
+    if (cajaBien) Serial.print(inclinacion, 0); else Serial.print("null");
+    Serial.print(",\"sacudida\":");
+    if (cajaBien) Serial.print(sacudidaMax, 2); else Serial.print("null");
+    sacudidaMax = 0;
     Serial.print(",\"umbral\":");
     Serial.print(umbralTemp, 1);
     Serial.print(",\"estado\":\"");

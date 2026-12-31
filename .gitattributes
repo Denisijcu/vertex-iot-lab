@@ -1,3 +1,5 @@
 * text=auto
 *.png binary
 *.jpg binary
+*.bat text eol=crlf
+panel/dist/** -diff linguist-generated

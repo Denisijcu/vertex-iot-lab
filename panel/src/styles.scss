@@ -1,0 +1,27 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (primary: mat.$blue-palette, tertiary: mat.$orange-palette, theme-type: light),
+    typography: (plain-family: 'IBM Plex Sans', brand-family: 'IBM Plex Sans'),
+    density: -1,
+  ));
+  @include mat.theme-overrides((
+    surface: #f5f6f4, on-surface: #1a2220, on-surface-variant: #55605c,
+    primary: #1f45b8, outline-variant: #d5dad6,
+  ));
+  --tinta: #1a2220; --suave: #55605c; --linea: #d5dad6; --papel: #ffffff; --fondo: #f5f6f4;
+  --lcd: #1c3fd0; --lcd-luz: #e9f0ff; --verde: #1c7a4a; --ambar: #a15c00; --rojo: #b3261e;
+  --mono: 'IBM Plex Mono', monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: var(--fondo); color: var(--tinta); font: 400 16px/1.5 'IBM Plex Sans', sans-serif; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 1.05rem; font-weight: 600; }
+.icono { font-family: 'Material Symbols Outlined'; font-size: 1.35rem; line-height: 1; font-weight: normal; font-style: normal; display: inline-block; white-space: nowrap; font-feature-settings: 'liga'; }
+.tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 1.1rem 1.25rem; }
+.suave { color: var(--suave); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid #1f45b8; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

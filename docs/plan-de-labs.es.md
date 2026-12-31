@@ -2,7 +2,7 @@
 
 26 dic 2026 · Denis Sánchez Leyva · Vertex Coders LLC
 
-Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua), 7 (distancia), 8 (pantalla), 9 (alarma), 10 (iconos), 11 (cerradura), 12 (ventilador), 14 (tarjetas) y 15 (doble factor) están aprobados. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
+Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua), 7 (distancia), 8 (pantalla), 9 (alarma), 10 (iconos), 11 (cerradura), 12 (ventilador), 14 (tarjetas) y 15 (doble factor) están aprobados; el 13 (reloj) y el 16 (puerta y sabotaje) funcionan con pruebas pendientes. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
 
 ## Cómo se trabaja cada lab
 
@@ -65,7 +65,8 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 | Servo | 10 |
 | Receptor IR | 12 |
 | Encoder (SW, CLK, DT) | 17, 18, 19 |
-| Bus I2C: DS1307 y GY-521 | SDA 20, SCL 21 |
+| Bus I2C: DS1307 | SDA 20, SCL 21 |
+| GY-521, bus propio por software | SDA 39, SCL 40 |
 | Llama | 22 |
 | Reed de la puerta | 23 |
 | Ultrasónico (Trig, Echo) | 24, 25 |
@@ -80,7 +81,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 
 ### Choques ya previstos
 
-- El DS1307 y el GY-521 usan la misma dirección I2C (0x68). El pin AD0 del GY-521 va a 3.3 V para pasarlo a 0x69.
+- El DS1307 y el GY-521 usan la misma dirección I2C (0x68). Por eso el GY-521 va en un bus propio, en los pines 39 y 40.
 - El receptor IR y la función `tone()` de la bocina comparten el Timer 2. No se usan en el mismo programa.
 - El RC522 trabaja a 3.3 V y el Mega a 5 V. MOSI, SCK y SDA llevan 1 kΩ a 3.3 V, RST va directo a 3.3 V, y el programa nunca manda 5 V.
 - El sensor de agua se corroe si está siempre encendido. El pin 27 le da corriente solo al leer.
@@ -124,7 +125,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 | Lab | Piezas | Se aprende | Aprobado cuando |
 | --- | --- | --- | --- |
 | 18. Puente Python | Mega por USB | Leer serial y filtrar basura | Guarda en SQLite y se reconecta solo |
-| 19. MQTT | Mosquitto local | Publicar y suscribirse | Otro programa recibe los eventos |
+| 19. MQTT | Broker local en Python | Publicar y suscribirse | Otro programa recibe los eventos |
 | 20. Panel web | FastAPI, Angular | Datos en vivo | El movimiento sale en pantalla en menos de 2 s |
 
 ### Nivel 5: inteligencia artificial

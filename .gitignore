@@ -25,6 +25,12 @@ secrets.h
 data/*.db
 data/*.sqlite
 data/*.jsonl
+data/*.db-*
+data/operador.json
+
+# Panel web
+node_modules/
+.angular/
 
 # Arduino
 build/
@@ -37,3 +43,4 @@ build/
 Thumbs.db
 desktop.ini
 *.log
+.pytest_cache/

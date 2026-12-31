@@ -26,16 +26,26 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 10 | Iconos (matriz 8x8) | [10_iconos](labs/10_iconos/10_iconos.ino) | Aprobado |
 | 11 | Cerradura (servo) | [11_cerradura](labs/11_cerradura/11_cerradura.ino) | Aprobado |
 | 12 | Ventilador (relé y motor) | [12_ventilador](labs/12_ventilador/12_ventilador.ino) | Aprobado |
-| 13 | Reloj (DS1307) | [13_reloj](labs/13_reloj/13_reloj.ino) | Funciona; falta probar la pila |
+| 13 | Reloj (DS1307) | [13_reloj](labs/13_reloj/13_reloj.ino) | Funciona; hay que cambiar la pila CR1220 |
 | 14 | Tarjetas (RC522) | [14_tarjetas](labs/14_tarjetas/14_tarjetas.ino) | Aprobado |
 | 15 | Doble factor (tarjeta y teclado) | [15_doble_factor](labs/15_doble_factor/15_doble_factor.ino) | Aprobado |
-| 16 a 24 | Puerta y sabotaje, Python, MQTT, MCP, IA y WiFi | — | [En el plan](docs/plan-de-labs.es.md) |
+| 16 | Puerta y sabotaje (HW-497, GY-521) | [16_sabotaje](labs/16_sabotaje/16_sabotaje.ino) | Funciona; falta ver la sirena al mover la caja |
+| 17 | Estación completa | [17_estacion](labs/17_estacion/17_estacion.ino) | En curso |
+| 18 | Puente Python | [guardian/puente.py](guardian/puente.py) | Código probado sin placa |
+| 19 | MQTT | [guardian/broker.py](guardian/broker.py) | Código probado sin placa |
+| 20 | Panel web | [panel](panel) | Código probado sin placa |
+| 21 | Servidor MCP | [guardian/servidor_mcp.py](guardian/servidor_mcp.py) | Código probado sin placa |
+| 22 | El Portero | [guardian/portero.py](guardian/portero.py) | Código probado sin placa |
+| 23 | Investigador | [guardian/investigador.py](guardian/investigador.py) | Código probado sin placa |
+| 24 | Nodo WiFi (ESP8266) | [24_nodo_wifi](labs/24_nodo_wifi/24_nodo_wifi.ino) | Código probado sin placa |
 
-Cada lab incluye todo lo anterior: el 15 lee los siete sensores con la hora de cada lectura, los muestra en la pantalla y la matriz, suena si hay agua, abre la cerradura con tarjeta y clave, y manda el relé del ventilador. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
+Cómo correr los labs 18 a 24, también sin la placa: [docs/labs-18-24.es.md](docs/labs-18-24.es.md).
+
+Cada lab incluye todo lo anterior: el 16 lee los siete sensores con la hora de cada lectura, los muestra en la pantalla y la matriz, suena si hay agua, abre la cerradura con tarjeta y clave, manda el relé del ventilador y vigila la puerta y la caja. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
 
 ## Esquema eléctrico
 
-![Esquema eléctrico de los labs 1 a 15](docs/img/esquema_electrico.es.png)
+![Esquema eléctrico de los labs 1 a 16](docs/img/esquema_electrico.es.png)
 
 También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuentes/esquema.py](docs/fuentes/esquema.py).
 
@@ -54,6 +64,8 @@ También en [PDF](docs/img/esquema_electrico.es.pdf). Se genera con [docs/fuente
 | Distancia HC-SR04 (Trig, Echo) | 24, 25 |
 | Bocina | 8, con 220 Ω en serie |
 | Reloj DS1307 (SDA, SCL) | 20, 21 |
+| Contacto de la puerta HW-497 (S) | 23 |
+| GY-521 (SDA, SCL) | 39, 40, en un bus propio |
 | Lector RC522 (MISO, MOSI, SCK, SDA) | 50, 51, 52, 53, a 3.3 V |
 | Teclado 4x4 (pata 1 a la 8) | A15 a A8 |
 | Servo SG90 | 10, con fuente aparte de 5 V |
@@ -75,7 +87,7 @@ El 5V y el GND del Mega van a los rieles de la protoboard, y los sensores se ali
 Una línea de estado cada 2 segundos:
 
 ```json
-{"hora":"2026-12-29T10:18:12","temp_c":24.8,"temp_prom":24.9,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"alarma":0,"puerta":"cerrada","ventilador":0,"lector":1,"umbral":28.0,"estado":"verde"}
+{"hora":"2026-12-29T10:18:12","temp_c":24.8,"temp_prom":24.9,"hum":62.0,"mov":0,"luz":"normal","luz_n":640,"ruido":28,"agua":4,"dist_cm":27.9,"alarma":0,"puerta":"cerrada","ventilador":0,"lector":1,"contacto":"cerrado","vigila":0,"inclina":0,"sacudida":0.01,"umbral":28.0,"estado":"verde"}
 ```
 
 Y un evento en el momento en que algo cambia:
@@ -93,7 +105,10 @@ Y un evento en el momento en que algo cambia:
 {"evento":"lector","valor":"bien","version":146}
 {"evento":"tarjeta","valor":"autorizada","fin":"A3F1"}
 {"evento":"clave","valor":"correcta"}
-{"evento":"arranque","lab":15}
+{"evento":"contacto","valor":"abierto"}
+{"evento":"vigilancia","valor":"encendida"}
+{"evento":"intruso","valor":"puerta"}
+{"evento":"arranque","lab":16}
 {"error":"dht11"}
 ```
 
@@ -108,6 +123,8 @@ El reloj toma la hora de la PC la primera vez que se sube el programa, y puede q
 Para guardar una tarjeta, escribe `n` y acércala antes de 15 segundos. Caben cuatro, y quedan guardadas sin corriente; con `b` se borran todas. Una tarjeta guardada pide la clave y las demás salen como `rechazada`. `fin` son los cuatro últimos dígitos de su número. Ese número se puede copiar: no uses este lector solo para proteger una puerta de verdad.
 
 La puerta pide dos cosas: la tarjeta y una clave de 4 números en el teclado. Para poner la clave, escribe `k` y márcala dos veces en el teclado; `*` borra lo marcado. La clave se guarda en la EEPROM, sin cifrar: no está en el código, no sale por el puerto y la pantalla muestra asteriscos. A la tercera clave mala seguida, se bloquea 30 segundos. El botón y la orden `a` abren sin clave: el botón es el de salida, y la `a` es la que va a controlar el Portero.
+
+Con la tecla **A** empieza la vigilancia: da 10 segundos para salir. Desde ahí, si se abre la puerta o alguien mueve, inclina o desconecta el GY-521, suena la sirena y sale `intruso`. Se quita con tarjeta y clave, o con `x` desde la PC. El botón calla la sirena 30 segundos.
 
 Con `p` se prueba el teclado. Durante esa prueba las teclas sí salen por el puerto, así que no marques tu clave ahí.
 
@@ -140,6 +157,9 @@ Los cortes de luz, sonido y agua salen de lo medido con **estos** módulos y en 
 vertex-iot-lab/
 ├── firmware/guardian_sensores/   # Versión más reciente
 ├── labs/                         # Un sketch por lab
+├── guardian/                     # Labs 18 a 23: puente, MQTT, panel, MCP y Portero
+├── panel/                        # Interfaz en Angular, ya compilada en dist/
+├── pruebas/                      # Pruebas sin la placa
 ├── docs/                         # Plan de labs (ES/EN) y gráficos
 ├── logs/bitacora.md              # Qué se midió, qué falló y por qué
 └── video/GUION.md                # Guion del video
