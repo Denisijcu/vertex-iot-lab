@@ -31,9 +31,9 @@ The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**.
 | 15 | Two factors (card and keypad) | [15_doble_factor](labs/15_doble_factor/15_doble_factor.ino) | Passed |
 | 16 | Door and tampering (HW-497, GY-521) | [16_sabotaje](labs/16_sabotaje/16_sabotaje.ino) | Works; siren on box movement not yet seen |
 | 17 | Full station | [17_estacion](labs/17_estacion/17_estacion.ino) | In progress |
-| 18 | Python bridge | [guardian/puente.py](guardian/puente.py) | Code tested without the board |
-| 19 | MQTT | [guardian/broker.py](guardian/broker.py) | Code tested without the board |
-| 20 | Web panel | [panel](panel) | Code tested without the board |
+| 18 | Python bridge | [guardian/puente.py](guardian/puente.py) | Passed |
+| 19 | MQTT | [guardian/broker.py](guardian/broker.py) | Works with the WiFi node |
+| 20 | Web panel | [panel](panel) | Passed |
 | 21 | MCP server | [guardian/servidor_mcp.py](guardian/servidor_mcp.py) | Passed with the simulator |
 | 22 | The gatekeeper | [guardian/portero.py](guardian/portero.py) | Passed with the simulator |
 | 23 | Investigator | [guardian/investigador.py](guardian/investigador.py) | Passed, with the simulated break-in |
@@ -42,6 +42,8 @@ The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**.
 How to run labs 18 to 24, with or without the board: [docs/labs-18-24.en.md](docs/labs-18-24.en.md).
 
 Each lab includes everything before it: Lab 16 reads all seven sensors with the time of each reading, shows them on the display and the matrix, sounds an alarm when there is water, opens the lock with a card and a code, drives the fan relay, and watches the door and the box. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) is always the latest version.
+
+Which parts, tools and wires you need, and where each one goes: [docs/parts-and-assembly.en.md](docs/parts-and-assembly.en.md).
 
 ## Electrical schematic
 

@@ -30,7 +30,9 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 15 | Doble factor (tarjeta y teclado) | Aprobado, 30-dic-2026 |
 | 16 | Puerta y sabotaje | Funciona, 30-dic-2026; falta ver la sirena al mover la caja |
 | 17 | Estación completa | En curso: hay que volver a cablear |
-| 18 a 20 | Python, MQTT y panel | Código escrito y simulado; falta la placa |
+| 18 | Puente Python | Aprobado con la placa, 1-ene-2027 |
+| 19 | MQTT | Funciona con el nodo WiFi; falta la prueba de la tercera ventana |
+| 20 | Panel web | Aprobado con la placa, 1-ene-2027 |
 | 21 | Servidor MCP | Aprobado con el simulador, 31-dic-2026 |
 | 22 | El Portero | Aprobado con el simulador, 31-dic-2026 |
 | 23 | Investigador | Aprobado con el robo simulado, 31-dic-2026 |
@@ -380,14 +382,54 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - **Desde otro cuarto:** Denis la enchufó a un cargador en otro cuarto y siguió publicando, 01:00:07 [captura del panel]. La señal bajó de -48 a -77 dBm, y `segundos` volvió a empezar (66), así que es la placa encendida de nuevo allá. -77 es una señal floja.
 - **Prueba de aprobado:** aprobado. El plan pide que publique desde otro cuarto. Los sensores del nodo quedan como tarea aparte.
 
+## [2027-01-01 01:47–02:16 EST] — El Mega real en el panel, con los cables flojos
+
+- **Primera vez con la placa de verdad:** el Mega con el sketch del Lab 17 mandó 110 lecturas al puente, de 01:47:38 a 01:51:28, y el panel las mostró [base y captura]. Hasta hoy todo era simulador.
+- **Los sensores casi todos sin contestar a la vez:** lector, GY-521, reloj, DHT11 y distancia. En el lector y el GY-521 las líneas con resistencia a la corriente leen 0. Apunta a que no les llega corriente (5V, 3.3V o GND sueltos), no a cinco piezas dañadas. Sin confirmar.
+- **Falsos:** "hay agua" (valores de 186 a 387), la alarma, la luz fuerte y la puerta abierta salen de pines sin buen contacto.
+- **"Sin datos del Mega":** al reconectar el USB a las 01:51:34, el Serial Monitor del IDE cogió COM3 un segundo después y el puente quedó esperando. Hay que cerrarlo antes.
+- **Primer sensor real en el panel:** Denis volvió a conectar el DHT11, cerró el Serial Monitor y la página mostró 27.8 °C y 48% a las 02:00:08 [captura]. Los demás siguen sin contacto.
+- **PIR real en el panel:** los avisos de movimiento salieron en la página, 02:11 [captura]. De 02:09:51 a 02:09:53 cambió 36 veces en 1.86 segundos: falso contacto, no movimiento [base]. Después, normal.
+- Desde las 02:09:24 llegaron 78 lecturas seguidas sin huecos, con temperatura y humedad reales [base].
+- **Lab 18, aprobado con la placa.** El guardián es el mismo proceso desde las 01:33:01 [PC]. Perdió el Mega tres veces (01:51:28, 02:02:51 y 02:08:39) y las tres volvió solo (02:00:04, 02:06:27 y 02:09:15) y siguió guardando [base]. La primera tardó más porque el Serial Monitor tenía el puerto.
+- **Lab 20, aprobado con la placa.** Denis confirma que el movimiento sale en la página, 02:15. Los menos de 2 segundos no se midieron con reloj: el panel revisa los eventos cada 0.3 segundos [código].
+- Denis da el proyecto por listo para el video de Manim y para empezar el libro. Queda para cuando lleguen los cables el video real con todo conectado. Los sensores del nodo WiFi pasan a otra versión.
+- Denis compró cables nuevos; llegan en unos días.
+
+## [2027-01-01 02:16–02:30 EST] — Video de Manim y comienzo del libro
+
+- **Video:** 80 segundos, 1080p, sin sonido, en español e inglés: `video/guardian_iot.py`, con copia en `F:\vertex-videos`. Los mp4 no van al repositorio. El robo del video dice "robo simulado".
+- **Libro:** título propuesto, *The Guardian on the Table / El guardián sobre la mesa*. Escritos el prefacio y los capítulos 1 a 3, en inglés y español; cada borrador compila en 19 páginas. Faltan los capítulos 4 a 12, la portada y los apéndices.
+- **Error de Claude:** la ráfaga del PIR se contó mal, 17 cambios. Son 36, contados uno a uno en la base. Corregido aquí, en el video y en el libro.
+- Falta: el video real con todo conectado, cuando lleguen los cables.
+
+## [2027-01-01 02:35–03:00 EST] — Libro: de 3 capítulos a 19
+
+- Denis aprobó el título y la voz, y pidió seguir porque estaba corto.
+- **Escrito completo, en inglés y español:** 19 capítulos, conclusión, conexiones, glosario y el código entero. 147 páginas en inglés y 146 en español; unas 64 son código. Las dos ediciones se compararon capítulo por capítulo: mismas secciones, tablas y cifras.
+- **Figuras:** la ráfaga del PIR dibujada con la base de datos, el panel y el Portero (con el simulador, y así lo dice el pie) y el esquema eléctrico.
+- **Comparación del PIR corregida:** con el sensor bien, 12 cambios en 55 segundos, separados entre 0.6 y 8.3 segundos [base, E4443 a E4454].
+- **Error de Claude:** la conclusión decía que el guardián avisa aunque la PC esté apagada. El Mega se alimenta por el USB de la PC; lo cierto es que avisa aunque el *programa* esté cerrado. Corregido.
+- Falta: portada, EPUB y ficha de KDP. Cuando lleguen los cables, revisar los capítulos 13, 15, 16, 17 y 19 con la placa.
+
+## [2027-01-01 03:03–03:15 EST] — Materiales, acomodo de los boards y camino a la placa
+
+- Denis preguntó si el libro tenía una sección de herramientas, piezas y cables. **No la tenía.** Hecha: "Lo que necesitas antes de empezar", al principio, en los dos idiomas.
+- Cables contados pieza por pieza con este acomodo: 82 macho-macho y 6 hembra-macho. Resistencias: 5 de 220 Ω y 4 de 1 kΩ.
+- Acomodo nuevo, sin cambiar ningún pin: diez módulos y la bocina en el board grande; la pantalla y el lector en los suyos, con las filas de los labs 8 y 14; la fuente aparte en el mini. El reloj, el contacto y el GY-521 salen del transparente, que queda solo con 3.3 V. La matriz sale del mini. [diseñado, sin armar; anchos típicos, sin medir]
+- Guía: `docs/materiales-y-montaje.es.md`. El dibujo sale de `docs/fuentes/acomodo.py`.
+- **Decisión de Denis:** al final quiere un circuito impreso. Orden propuesto: montaje fijo, la hora del Lab 17, medir, y entonces KiCad.
+- El libro queda en 152 páginas en inglés y 151 en español.
+
 ## Deudas
 
 - [ ] Rearmar el montaje por etapas y hacer la prueba de una hora del Lab 17.
-- [ ] Labs 18 a 20: aprobarlos con el Mega de verdad.
+- [x] Labs 18 y 20: aprobados con el Mega de verdad, 1-ene.
+- [ ] Lab 19: abrir `python -m guardian escucha` y ver ahí el movimiento del PIR.
 - [ ] Lab 23: repetirlo con un incidente de verdad en la placa.
-- [ ] Labs 21 y 22: probarlos con el modelo en LM Studio.
+- [x] Labs 21 y 22: probados con el modelo en LM Studio, 31-dic.
 - [ ] Lab 22: probar el modelo detrás del proxy de V-SRT.
-- [ ] Lab 24: compilar el sketch y probarlo con la placa y la zona WiFi de Windows.
+- [x] Lab 24: compilado y probado con la placa, por el hotspot del teléfono, 1-ene.
 
 - [ ] Lab 16: con la vigilancia puesta, sacudir la caja y apagar la sirena con tarjeta y clave. Se puede hacer con el código del Lab 17.
 - [ ] Lab 21 con la placa: desconectar el DHT11 y ver que el modelo diga que no contesta.
@@ -412,7 +454,7 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - [ ] Medir `luz_n` de noche con la luz apagada.
 - [x] Lab 6: la alarma baja sola al sacar el sensor [video] y el semáforo volvió a verde después [foto, 21:46]. Fue con el botón, confirmado por Denis.
 - [ ] DHT11: cambiar los cables si vuelve a fallar (ya se soltaron una vez).
-- [ ] NodeMCU: probar con un cable de datos y con la placa HiLetgo.
+- [x] NodeMCU: probada con un cable de datos, 1-ene.
 - [ ] Ver en la placa el evento de luz `fuerte` (`oscuro` y `normal` ya se vieron).
 - [ ] Identificar los dos módulos HW que salieron boca abajo y la caja azul.
 - [ ] Gráficos de conexión en inglés.

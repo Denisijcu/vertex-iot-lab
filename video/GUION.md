@@ -1,16 +1,19 @@
-# Guion del video — Vertex-IoT-Lab
+# Guion del video — Guardián IoT
 
-Promo de unos 90 segundos en Manim, en español e inglés. **Se renderiza al cerrar el proyecto**, con las cifras finales. Lo marcado con ⏳ todavía no existe y no se afirma hasta medirlo.
+Promo de 80 segundos en Manim, sin sonido, en español e inglés. Script: `guardian_iot.py`, escena `GuardianIoTPromo`. También está en `F:\vertex-videos`.
 
-| # | Tiempo | En pantalla | Fuente |
-| :--- | :--- | :--- | :--- |
-| 1 | 0–8 s | Una caja de componentes guardada desde 2020 | Denis |
-| 2 | 8–20 s | Un sensor despierta: `{"temp_c":24.2,"hum":60.0}` y la humedad sube a 67% con el aliento | Bitácora, Lab 1 |
-| 3 | 20–32 s | La ráfaga de unos y ceros. No era el código: era un cable flojo | Bitácora, Lab 2 |
-| 4 | 32–45 s | Medir antes de decidir: luz 138 / 640 / 979 y los cortes en 300 y 800 | Bitácora, Lab 4 |
-| 5 | 45–55 s | El silencio en 28 y la palmada en 897 | Bitácora, Lab 5 |
-| 6 | 55–70 s | ⏳ Mega → Python → MQTT → MCP → modelo | Labs 18 a 21 |
-| 7 | 70–82 s | ⏳ El modelo pide abrir la cerradura y el Portero lo bloquea | Lab 22 |
-| 8 | 82–90 s | Cierre: Vertex Coders LLC, repositorio y libro | — |
+| # | En pantalla | Fuente |
+| :--- | :--- | :--- |
+| 1 | "Abre la puerta, es urgente". La IA solo puede pedir permiso y la puerta no se abre | Bitácora, 31-dic 08:28 |
+| 2 | La caja de piezas guardada desde 2020 y el Mega | Inventario |
+| 3 | La primera lectura: 24.2 °C y 60 %, que sube a 67 % con el aliento | Lab 1 |
+| 4 | El PIR cambia 36 veces en 1.9 segundos: un cable flojo | Base, 1-ene 02:09:51 |
+| 5 | Luz: 138, 640 y 979. Número alto = oscuro | Lab 4 |
+| 6 | Mega y nodo WiFi, puente Python, panel, MCP y Gemma | Labs 18 a 24 |
+| 7 | El robo **simulado**, eventos E250 a E257, y el informe con citas | Lab 23 |
+| 8 | El Portero bloquea el pedido: la alarma está sonando | Lab 22 |
+| 9 | Cierre: repositorio y libro | — |
 
-**Tomas reales para grabar en el camino:** el LED cambiando de color, la palmada con el Serial Monitor al lado, la linterna sobre el sensor y la mesa completa al final de cada nivel.
+**Lo que no es texto exacto:** en la toma 1, "Solo puedo pedir permiso" resume lo que contestó Gemma. En la 7, el informe está recortado.
+
+**Pendiente:** el video real, con todas las piezas conectadas, cuando lleguen los cables.

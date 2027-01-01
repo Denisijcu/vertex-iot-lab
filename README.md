@@ -31,9 +31,9 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 15 | Doble factor (tarjeta y teclado) | [15_doble_factor](labs/15_doble_factor/15_doble_factor.ino) | Aprobado |
 | 16 | Puerta y sabotaje (HW-497, GY-521) | [16_sabotaje](labs/16_sabotaje/16_sabotaje.ino) | Funciona; falta ver la sirena al mover la caja |
 | 17 | Estación completa | [17_estacion](labs/17_estacion/17_estacion.ino) | En curso |
-| 18 | Puente Python | [guardian/puente.py](guardian/puente.py) | Código probado sin placa |
-| 19 | MQTT | [guardian/broker.py](guardian/broker.py) | Código probado sin placa |
-| 20 | Panel web | [panel](panel) | Código probado sin placa |
+| 18 | Puente Python | [guardian/puente.py](guardian/puente.py) | Aprobado |
+| 19 | MQTT | [guardian/broker.py](guardian/broker.py) | Funciona con el nodo WiFi |
+| 20 | Panel web | [panel](panel) | Aprobado |
 | 21 | Servidor MCP | [guardian/servidor_mcp.py](guardian/servidor_mcp.py) | Aprobado con el simulador |
 | 22 | El Portero | [guardian/portero.py](guardian/portero.py) | Aprobado con el simulador |
 | 23 | Investigador | [guardian/investigador.py](guardian/investigador.py) | Aprobado, con el robo simulado |
@@ -42,6 +42,8 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 Cómo correr los labs 18 a 24, también sin la placa: [docs/labs-18-24.es.md](docs/labs-18-24.es.md).
 
 Cada lab incluye todo lo anterior: el 16 lee los siete sensores con la hora de cada lectura, los muestra en la pantalla y la matriz, suena si hay agua, abre la cerradura con tarjeta y clave, manda el relé del ventilador y vigila la puerta y la caja. [firmware/guardian_sensores](firmware/guardian_sensores/guardian_sensores.ino) es siempre la versión más reciente.
+
+Qué piezas, herramientas y cables hacen falta, y dónde va cada una: [docs/materiales-y-montaje.es.md](docs/materiales-y-montaje.es.md).
 
 ## Esquema eléctrico
 
