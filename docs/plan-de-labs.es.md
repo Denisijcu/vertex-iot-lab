@@ -141,6 +141,7 @@ Cada pieza conserva su pin desde su primer lab hasta el proyecto final, así no 
 | Lab | Piezas | Se aprende | Aprobado cuando |
 | --- | --- | --- | --- |
 | 24. Nodo WiFi | ESP8266, cable micro-USB de datos | MQTT por WiFi con clave | Publica desde otro cuarto |
+| 25. Cámara de la puerta (propuesto) | Cámara que entregue video en la red local, router propio | Visión local, guardar foto y evento | Avisa `paquete_llego` y `paquete_no_esta`, con foto y hora |
 
 ## Proyecto final: el guardián
 

@@ -6,7 +6,14 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 12, el 14 y el 15 aprobados; el 13 y el 16 funcionan con pruebas pendientes. Los labs 21, 22 y 23 están aprobados con el simulador y un modelo local; falta repetirlos con la placa. El 24 está aprobado: la NodeMCU publica por WiFi desde otro cuarto, todavía sin sensores.
+> **Estado: en construcción.** Labs 1 al 12, 14, 15, 18 y 20 aprobados con la placa; el 13 y el 16 funcionan con pruebas pendientes. Los labs 21, 22 y 23 están aprobados con el simulador y un modelo local; falta repetirlos con la placa. El 24 está aprobado: la NodeMCU publica por WiFi desde otro cuarto, todavía sin sensores.
+
+## El libro
+
+**El guardián sobre la mesa** cuenta los 24 labs, con los errores incluidos y el código completo.
+
+- En español: [paperback](https://www.amazon.com/dp/B0HYP96DWH) · [Kindle](https://www.amazon.com/dp/B0HVN29S42)
+- En inglés, *The Guardian on the Table*: [paperback](https://www.amazon.com/dp/B0HYPFB2SY) · [Kindle](https://www.amazon.com/dp/B0HYP5W4P4)
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 

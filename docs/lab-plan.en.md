@@ -139,6 +139,7 @@ Each part keeps its pin from its first lab to the final project, so nothing is r
 | Lab | Parts | What you learn | Passes when |
 | --- | --- | --- | --- |
 | 24. WiFi node | ESP8266, micro-USB data cable | MQTT over WiFi with a password | It publishes from another room |
+| 25. Door camera (proposed) | Camera that delivers video on the local network, own router | Local vision, saving a photo and an event | It reports `paquete_llego` (package arrived) and `paquete_no_esta` (package gone), with photo and time |
 
 ## Final project: the guardian
 

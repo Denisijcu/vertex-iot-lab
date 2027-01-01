@@ -441,6 +441,29 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - Los videos de Manim están en YouTube, en los dos idiomas [captura de las pestañas].
 - Falta: los ASIN de la edición en inglés, y poner los enlaces en los videos y en el README cuando estén "Live".
 
+## [2027-01-01 11:42 EST] — Idea de Denis: cámara en la puerta (Lab 25, propuesto)
+
+- Motivo: un paquete de AliExpress aparece perdido. Denis quiere una cámara en la puerta, conectada al guardián como el nodo de la cocina.
+- Tiene una cámara sin uso que solo trabaja con la app del fabricante. Falta la marca y el modelo para saber si entrega video en la red local (RTSP u ONVIF).
+- El ESP8266 no sirve para video. Si la cámara no abre, las otras opciones son un teléfono Android viejo o una ESP32-CAM.
+- **La red es el primer obstáculo:** el WiFi de la casa es público y sus aparatos no se ven entre sí, y el hotspot del teléfono se va con Denis. Hace falta un router propio. También fijaría la dirección de la PC para el nodo WiFi.
+- Nada de esto está probado ni comprado. No entra en el libro ya enviado a KDP.
+- **La cámara es una ANRAN B01**, 3 MP, WiFi de 2.4 GHz, 12 V y 1 A, con lo que parece un conector de red además del de corriente [foto, 11:53]. Las listas de Agent DVR y Camlytics traen direcciones de video local para la B01 [web]. Falta comprobarlo en esta cámara.
+
+## [2027-01-01 11:58–12:21 EST] — Lab 25: primer intento con la cámara, por cable
+
+- Adaptador de 12 V y 1 A, y conector RJ45 confirmados [foto]. La cámara se conectó directo al puerto Ethernet de la PC.
+- El enlace subió a 100 Mbps, pero se caía solo: 9 veces en 40 segundos, cada 4.5 segundos más o menos. En los 55 segundos capturados la cámara no mandó ningún mensaje [captura].
+- Después el puerto de la PC quedó sin enlace y su LED no prende, ni con otro cable ni tras reiniciar. Windows da la tarjeta por sana. Denis da el puerto por dañado.
+- **Causa sin confirmar.** Puede ser el puerto, la cámara reiniciándose o su corriente. Falta ver el LED del conector de la cámara y probar la PC con otro equipo.
+- Siguiente camino: la cámara por WiFi, con el hotspot del teléfono.
+
+## [2027-01-01 12:49 EST] — El libro está a la venta
+
+- *El guardián sobre la mesa*: eBook y paperback en "Live" [captura].
+- *The Guardian on the Table*: aprobado, en "Publishing". ASIN del eBook B0HYP5W4P4 y del paperback B0HYPFB2SY [captura].
+- Los cuatro enlaces quedan en los dos README. Falta cambiarlos en las descripciones de YouTube.
+
 ## Deudas
 
 - [ ] Rearmar el montaje por etapas y hacer la prueba de una hora del Lab 17.
