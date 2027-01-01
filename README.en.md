@@ -6,7 +6,7 @@
 
 The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**. In later levels, Python stores and publishes that data, a local model queries it through **MCP**, and a guardrail (**El Portero**) approves or blocks every action on the physical world.
 
-> **Status: work in progress.** Labs 1 to 12, 14 and 15 have passed; Labs 13 and 16 work, with tests still to do. Labs 21, 22 and 23 have passed with the simulator and a local model; they still need a run with the board.
+> **Status: work in progress.** Labs 1 to 12, 14 and 15 have passed; Labs 13 and 16 work, with tests still to do. Labs 21, 22 and 23 have passed with the simulator and a local model; they still need a run with the board. Lab 24 has passed: the NodeMCU publishes over WiFi from another room, with no sensors yet.
 
 ![Lab 3 circuit](docs/img/lab03_boton_y_rgb.png)
 
@@ -37,7 +37,7 @@ The sensors connect to an **Arduino Mega 2560**, which speaks **JSON over USB**.
 | 21 | MCP server | [guardian/servidor_mcp.py](guardian/servidor_mcp.py) | Passed with the simulator |
 | 22 | The gatekeeper | [guardian/portero.py](guardian/portero.py) | Passed with the simulator |
 | 23 | Investigator | [guardian/investigador.py](guardian/investigador.py) | Passed, with the simulated break-in |
-| 24 | WiFi node (ESP8266) | [24_nodo_wifi](labs/24_nodo_wifi/24_nodo_wifi.ino) | Code tested without the board |
+| 24 | WiFi node (ESP8266) | [24_nodo_wifi](labs/24_nodo_wifi/24_nodo_wifi.ino) | Passed, no sensors yet |
 
 How to run labs 18 to 24, with or without the board: [docs/labs-18-24.en.md](docs/labs-18-24.en.md).
 

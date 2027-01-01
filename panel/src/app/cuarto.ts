@@ -52,7 +52,7 @@ interface Punto { ts: number; temp_c: number | null; }
         @if (vivo.estado()?.nodos?.length) {
           <h2 class="nodos">{{ t().nodos }}</h2>
           @for (n of vivo.estado()!.nodos; track n.nodo) {
-            <p><strong>{{ n.nodo }}</strong> <span class="suave mono">{{ textos.hora(n.ts) }}</span><br><span class="mono dato">{{ resumen(n.datos) }}</span></p>
+            <p class="nodo"><strong>{{ n.nodo }}</strong><span class="suave mono">{{ textos.hora(n.ts) }}</span><span class="dato" [class.callado]="callado(n.ts)">{{ callado(n.ts) ? t().nodoCallado : resumen(n.datos) }}</span></p>
           }
         }
       </section>
@@ -86,7 +86,7 @@ interface Punto { ts: number; temp_c: number | null; }
     svg line { stroke: var(--linea); } svg text { fill: var(--suave); font: 500 12px var(--mono); }
     svg polyline { fill: none; stroke: var(--lcd); stroke-width: 2.5; stroke-linejoin: round; }
     .botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
-    .respuesta { margin-top: .75rem; font-weight: 500; } .nodos { margin-top: 1.25rem; } .dato { font-size: .85rem; overflow-wrap: anywhere; }
+    .respuesta { margin-top: .75rem; font-weight: 500; } .nodos { margin-top: 1.25rem; } .nodo { display: flex; flex-wrap: wrap; column-gap: .75rem; align-items: baseline; margin-top: .5rem; } .dato { flex-basis: 100%; overflow-wrap: anywhere; } .callado { color: var(--ambar); font-weight: 600; }
     ol { list-style: none; margin: .6rem 0 0; padding: 0; max-height: 44rem; overflow: auto; }
     li { display: grid; grid-template-columns: 5.2rem 1fr; gap: .75rem; padding: .5rem 0; border-top: 1px solid var(--linea); font-size: .95rem; }
     li time { color: var(--suave); font-size: .85rem; padding-top: .1rem; } li.suave { display: block; }
@@ -152,7 +152,13 @@ export class Cuarto {
     return { min, max, tramos, desde: this.textos.hora(t0), hasta: this.textos.hora(t1) };
   });
 
-  resumen(d: object) { return Object.entries(d).map(([k, v]) => `${k} ${v}`).join(' · '); }
+  /** El nodo manda cada 5 segundos. Si lleva 20 callado, su ultimo dato ya no vale como actual */
+  callado(ts: number) { return (this.vivo.estado()?.ahora ?? ts) - ts > 20; }
+  resumen(d: Record<string, unknown>) {
+    const t = this.t(), dato = (v: unknown, unidad: string) => v == null ? t.sinSensor : `${v} ${unidad}`, rssi = Number(d['rssi']);
+    return [`${t.temp}: ${dato(d['temp_c'], '°C')}`, `${t.hum}: ${dato(d['hum'], '%')}`, `${t.mov}: ${d['mov'] ? t.si : t.no}`,
+      `${t.senal}: ${rssi >= -67 ? t.senalBuena : t.senalFloja} (${rssi} dBm)`].join(' · ');
+  }
 
   async pedir(accion: string) {
     this.respuesta.set('');

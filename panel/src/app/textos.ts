@@ -25,7 +25,7 @@ const ES = {
   r_el_mega_no_confirmo: 'El Mega no confirmó', r_ya_estaba_asi: 'Ya estaba así', ya_no_esta_pendiente: 'Ese pedido ya no está pendiente.',
   invTitulo: '¿Qué pasó?', invNota: 'El programa ordena los eventos y el modelo los explica. Cada dato lleva la cita de su evento.',
   ultimos: 'Últimos', minutos: 'minutos', hora1: '1 hora', horas8: '8 horas', horas24: '24 horas', explicar: 'Explicar', pensando: 'Leyendo los eventos…',
-  informe: 'Informe', escrito: 'Lo escribió', codigo: 'el programa, sin modelo', linea: 'Línea de tiempo', sinEventos: 'No hay eventos en ese rato.', nodos: 'Nodos WiFi',
+  informe: 'Informe', escrito: 'Lo escribió', codigo: 'el programa, sin modelo', linea: 'Línea de tiempo', sinEventos: 'No hay eventos en ese rato.', nodos: 'Nodos WiFi', sinSensor: 'sin sensor', senal: 'Señal', senalBuena: 'buena', senalFloja: 'floja', nodoCallado: 'No manda datos. Revisa su corriente y el WiFi.',
 };
 const EN: typeof ES = {
   marca: 'IoT Guardian', cuarto: 'Room', portero: 'Gatekeeper', investigar: 'Investigate', otro: 'Español',
@@ -52,7 +52,7 @@ const EN: typeof ES = {
   r_el_mega_no_confirmo: 'The Mega did not confirm', r_ya_estaba_asi: 'It was already so', ya_no_esta_pendiente: 'That request is no longer pending.',
   invTitulo: 'What happened?', invNota: 'The program orders the events and the model explains them. Every fact cites its event.',
   ultimos: 'Last', minutos: 'minutes', hora1: '1 hour', horas8: '8 hours', horas24: '24 hours', explicar: 'Explain', pensando: 'Reading the events…',
-  informe: 'Report', escrito: 'Written by', codigo: 'the program, without a model', linea: 'Timeline', sinEventos: 'There are no events in that period.', nodos: 'WiFi nodes',
+  informe: 'Report', escrito: 'Written by', codigo: 'the program, without a model', linea: 'Timeline', sinEventos: 'There are no events in that period.', nodos: 'WiFi nodes', sinSensor: 'no sensor', senal: 'Signal', senalBuena: 'good', senalFloja: 'weak', nodoCallado: 'No data coming in. Check its power and the WiFi.',
 };
 
 @Injectable({ providedIn: 'root' })

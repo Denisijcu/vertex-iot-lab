@@ -34,7 +34,7 @@ Carpeta: `E:\vertex-iot-lab` · Plan: [docs/plan-de-labs.es.md](../docs/plan-de-
 | 21 | Servidor MCP | Aprobado con el simulador, 31-dic-2026 |
 | 22 | El Portero | Aprobado con el simulador, 31-dic-2026 |
 | 23 | Investigador | Aprobado con el robo simulado, 31-dic-2026 |
-| 24 | Nodo WiFi | Código escrito; falta la placa |
+| 24 | Nodo WiFi | Aprobado, 1-ene-2027; falta ponerle los sensores |
 
 ---
 
@@ -367,6 +367,19 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - **Sin probar:** que la puerta abra cuando el pedido viene del modelo y Denis lo autoriza en calma. Los pedidos hechos desde el panel sí abrieron con su clave a las 07:36.
 - **Prueba de aprobado:** 21 y 22 aprobados con el simulador, no con la placa.
 
+## [2026-12-31 23:47 – 2027-01-01 01:00 EST] — Lab 24: nodo WiFi
+
+- Denis instaló en el Arduino IDE el paquete **esp8266 3.1.2** y la librería **PubSubClient**.
+- El sketch del nodo **compila** para NodeMCU 1.0, en su PC y con datos de red falsos: RAM 28732 de 80192 bytes (35%), programa 250900 de 1048576 (23%).
+- Denis encontró un cable micro-USB de datos. Windows reconoció la placa sola en **COM4** (CP210x) y el Blink subió completo, 00:19 [captura].
+- La luz de la placa parpadea, confirmado por Denis, 00:24. La placa y el cable funcionan.
+- **La zona móvil de Windows no sirvió en esta PC:** tiene una sola tarjeta WiFi y, al encenderla, Denis se quedó sin internet. Se usó el hotspot de su teléfono (`guardian-iot`, 2.4 GHz, WPA2), con la PC y la placa en la misma red.
+- El broker se abrió solo en la dirección de la PC en esa red, con `$env:GUARDIAN_MQTT_HOST` en la ventana de PowerShell. El `.env` no se cambió. Esa dirección puede cambiar cada vez que se conecta.
+- **La placa se conectó por WiFi y MQTT con clave** y publica cada 5 segundos, con señal entre -45 y -51 dBm, 00:53 a 00:55 [serial]. El dato llegó a la base como `cocina` [base].
+- `temp_c` y `hum` salen en `null` porque todavía no hay sensores. El `mov` en 1 no vale: el pin D5 está al aire.
+- **Desde otro cuarto:** Denis la enchufó a un cargador en otro cuarto y siguió publicando, 01:00:07 [captura del panel]. La señal bajó de -48 a -77 dBm, y `segundos` volvió a empezar (66), así que es la placa encendida de nuevo allá. -77 es una señal floja.
+- **Prueba de aprobado:** aprobado. El plan pide que publique desde otro cuarto. Los sensores del nodo quedan como tarea aparte.
+
 ## Deudas
 
 - [ ] Rearmar el montaje por etapas y hacer la prueba de una hora del Lab 17.
@@ -379,6 +392,8 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - [ ] Lab 16: con la vigilancia puesta, sacudir la caja y apagar la sirena con tarjeta y clave. Se puede hacer con el código del Lab 17.
 - [ ] Lab 21 con la placa: desconectar el DHT11 y ver que el modelo diga que no contesta.
 - [ ] Lab 22: autorizar en calma un pedido del modelo y ver que la puerta abre.
+- [ ] Lab 24: poner DHT11 (D2, 3V3) y PIR (D5, VIN) en la NodeMCU y ver datos reales.
+- [x] Panel: la línea del nodo sale en palabras, dice "sin sensor" y avisa si el nodo lleva más de 20 segundos callado. 1-ene, probado en la nube con nodos inventados.
 - [ ] Lab 16: fijar el imán con cinta en su punto y anotar cuál contacto quedó puesto, el HW-497 o el HW-484.
 - [ ] Lector RC522: a ratos pierde el contacto y vuelve solo (12:40, 12:53, 13:20). Revisar el cable verde del 50 y el de 3.3 V.
 - [ ] Tapar los empates con cobre al aire, uno junto a la pantalla y otro junto al reloj.

@@ -6,7 +6,7 @@
 
 Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los niveles siguientes, Python guarda y publica esos datos, un modelo local los consulta por **MCP** y un guardrail (**el Portero**) aprueba o bloquea cada acción sobre el mundo físico.
 
-> **Estado: en construcción.** Labs 1 al 12, el 14 y el 15 aprobados; el 13 y el 16 funcionan con pruebas pendientes. Los labs 21, 22 y 23 están aprobados con el simulador y un modelo local; falta repetirlos con la placa.
+> **Estado: en construcción.** Labs 1 al 12, el 14 y el 15 aprobados; el 13 y el 16 funcionan con pruebas pendientes. Los labs 21, 22 y 23 están aprobados con el simulador y un modelo local; falta repetirlos con la placa. El 24 está aprobado: la NodeMCU publica por WiFi desde otro cuarto, todavía sin sensores.
 
 ![Circuito del Lab 3](docs/img/lab03_boton_y_rgb.png)
 
@@ -37,7 +37,7 @@ Los sensores van a un **Arduino Mega 2560**, que habla **JSON por USB**. En los 
 | 21 | Servidor MCP | [guardian/servidor_mcp.py](guardian/servidor_mcp.py) | Aprobado con el simulador |
 | 22 | El Portero | [guardian/portero.py](guardian/portero.py) | Aprobado con el simulador |
 | 23 | Investigador | [guardian/investigador.py](guardian/investigador.py) | Aprobado, con el robo simulado |
-| 24 | Nodo WiFi (ESP8266) | [24_nodo_wifi](labs/24_nodo_wifi/24_nodo_wifi.ino) | Código probado sin placa |
+| 24 | Nodo WiFi (ESP8266) | [24_nodo_wifi](labs/24_nodo_wifi/24_nodo_wifi.ino) | Aprobado, sin sensores todavía |
 
 Cómo correr los labs 18 a 24, también sin la placa: [docs/labs-18-24.es.md](docs/labs-18-24.es.md).
 

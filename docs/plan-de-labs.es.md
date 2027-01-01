@@ -2,7 +2,7 @@
 
 26 dic 2026 · Denis Sánchez Leyva · Vertex Coders LLC
 
-Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua), 7 (distancia), 8 (pantalla), 9 (alarma), 10 (iconos), 11 (cerradura), 12 (ventilador), 14 (tarjetas) y 15 (doble factor) están aprobados; el 13 (reloj) y el 16 (puerta y sabotaje) funcionan con pruebas pendientes. El 21 (MCP), el 22 (Portero) y el 23 (investigador) están aprobados con el simulador. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
+Son 24 labs en seis niveles, del primer sensor al guardián con IA. Los labs 1 (DHT11), 2 (PIR), 3 (botón y RGB), 4 (luz), 5 (sonido), 6 (agua), 7 (distancia), 8 (pantalla), 9 (alarma), 10 (iconos), 11 (cerradura), 12 (ventilador), 14 (tarjetas) y 15 (doble factor) están aprobados; el 13 (reloj) y el 16 (puerta y sabotaje) funcionan con pruebas pendientes. El 21 (MCP), el 22 (Portero) y el 23 (investigador) están aprobados con el simulador. El 24 (nodo WiFi) está aprobado, todavía sin sensores. El sensor de luz marca unos 640 con la luz del cuarto y 979 tapado: número alto significa oscuro. El DHT11 leyó 24.2 °C y la humedad subió de 60 a 67% con el aliento.
 
 ## Cómo se trabaja cada lab
 
