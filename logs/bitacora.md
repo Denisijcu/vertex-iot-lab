@@ -421,6 +421,26 @@ La condición de cada tramo se dedujo por el orden de las pruebas; las capturas 
 - **Decisión de Denis:** al final quiere un circuito impreso. Orden propuesto: montaje fijo, la hora del Lab 17, medir, y entonces KiCad.
 - El libro queda en 152 páginas en inglés y 151 en español.
 
+## [2027-01-01 09:09–09:15 EST] — Libro listo para KDP
+
+- Denis pide terminarlo para publicarlo ya, sin esperar los cables nuevos. El libro dice qué se probó con la placa y qué con el simulador.
+- Hechos, en inglés y español: interior 6x9 (152 y 151 páginas, fuentes incrustadas), portada envolvente, portada de eBook, EPUB (epubcheck sin avisos) y ficha de KDP.
+- La portada se genera por código. Idea de Denis: el LCD delante con los datos y la alarma, la matriz asomada detrás y el cable suelto. Se añadió la IA pidiendo que abran y el Portero negándose. La pantalla de la portada en inglés está traducida; la placa real habla en español.
+- Falta: la lectura de Denis, el visor de KDP y comprobar que el repositorio está público, porque el libro lo cita.
+
+## [2027-01-01 10:16 EST] — Edición en español enviada a KDP
+
+- *El guardián sobre la mesa*: eBook a 9.99 USD y paperback a 19.99 USD, los dos "In review". El eBook entró en KDP Select [captura].
+- El visor de impresión no marcó errores en la portada, solo el aviso de que quitó marcas no imprimibles de la página 10, el índice [captura].
+- Falta: la edición en inglés, los enlaces de Amazon en los videos y en el README.
+
+## [2027-01-01 11:35 EST] — Las dos ediciones en KDP
+
+- *The Guardian on the Table*: eBook a 9.99 USD y paperback a 19.99 USD, "In review". El eBook entró en KDP Select [captura].
+- *El guardián sobre la mesa*: los dos formatos pasaron a "Publishing". ASIN del eBook B0HVN29S42 y del paperback B0HYP96DWH [captura].
+- Los videos de Manim están en YouTube, en los dos idiomas [captura de las pestañas].
+- Falta: los ASIN de la edición en inglés, y poner los enlaces en los videos y en el README cuando estén "Live".
+
 ## Deudas
 
 - [ ] Rearmar el montaje por etapas y hacer la prueba de una hora del Lab 17.
